@@ -1,115 +1,278 @@
 @model ferreteria_catalog.Pages.Productos.CatalogoPdfPreviewModel
 @{
-    var descripcionFiltro = string.IsNullOrWhiteSpace(Model.Termino) ? "Todos los nombres" : $"Coincidencias para \"{Model.Termino}\"";
-    var existenciaFiltro = Model.SoloConExistencia ? "Solo con existencia" : "Todos los productos";
     var productosPorPagina = 9;
-    var gruposMarca = Model.Productos
-        .GroupBy(p => string.IsNullOrWhiteSpace(p.Marca) ? "Sin marca" : p.Marca)
-        .Select(grupo => new
-        {
-            Marca = grupo.Key,
-            Productos = grupo.ToList(),
-            Paginas = (int)Math.Ceiling(grupo.Count() / (double)productosPorPagina)
-        })
-        .ToList();
-    var totalPaginas = gruposMarca.Sum(x => x.Paginas);
-    var paginaActual = 0;
+    var portadaProductos = Model.Productos.Take(3).ToList();
+    var totalPaginasProductos = (int)Math.Ceiling(Model.Productos.Count / (double)productosPorPagina);
+    var totalPaginas = totalPaginasProductos + 1;
+    var paginaActual = 1;
+    var subtituloCatalogo = string.IsNullOrWhiteSpace(Model.Termino)
+        ? "Catalogo general por marcas"
+        : $"Catalogo filtrado por: {Model.Termino}";
 }
 
 <style>
     .catalog-preview {
         margin: 0;
         font-family: "Segoe UI", sans-serif;
-        background: #ece7df;
-        color: #201d1a;
+        background: #ffffff;
+        color: #1e2429;
     }
 
     .catalog-page {
         width: 210mm;
         min-height: 297mm;
-        margin: 18px auto;
-        padding: 16px 24px 92px;
-        background: #f8f4ee;
-        box-shadow: 0 18px 40px rgba(45, 35, 28, 0.18);
+        margin: 14px auto;
+        background: #ffffff;
         position: relative;
         page-break-after: always;
         overflow: hidden;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
     }
 
     .catalog-page:last-of-type {
         page-break-after: auto;
     }
 
-    .page-header {
-        margin-bottom: 16px;
+    .cardoza-cover {
         display: grid;
-        grid-template-columns: 0.92fr 1.38fr 0.94fr;
-        align-items: center;
-        min-height: 86px;
-        border-top: 8px solid #d35549;
-        column-gap: 8px;
+        grid-template-rows: 64px 1fr 54px;
     }
 
-    .header-chip,
-    .header-right {
-        min-height: 56px;
+    .cover-top,
+    .cover-bottom {
+        background: #2d7b7a;
+        color: #fff;
+    }
+
+    .cover-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 26px;
+    }
+
+    .cover-top img {
+        height: 42px;
+        max-width: 170px;
+        object-fit: contain;
+        filter: brightness(0) invert(1);
+    }
+
+    .cover-top .top-label {
+        font-size: 1.02rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+    }
+
+    .cover-body {
+        display: grid;
+        grid-template-columns: 1fr 0.95fr;
+        gap: 26px;
+        align-items: stretch;
+        padding: 30px 28px 24px;
+    }
+
+    .cover-logo-main {
+        max-width: 360px;
+        margin-bottom: 18px;
+    }
+
+    .cover-logo-main img {
+        width: 100%;
+        display: block;
+    }
+
+    .cover-kicker {
+        display: inline-flex;
+        margin-bottom: 12px;
+        padding: 6px 12px;
+        background: rgba(45, 123, 122, 0.1);
+        color: #2d7b7a;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .cover-subtitle {
+        font-size: 1.24rem;
+        font-weight: 900;
+        color: #223239;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+    }
+
+    .cover-copy {
+        font-size: 1rem;
+        line-height: 1.65;
+        color: #556067;
+        margin-bottom: 18px;
+    }
+
+    .cover-chip-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .cover-chip {
+        padding: 7px 12px;
+        border: 1px solid rgba(45, 123, 122, 0.28);
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #2d7b7a;
+        background: #fff;
+    }
+
+    .cover-visual {
+        border: 1px solid rgba(45, 123, 122, 0.12);
+        padding: 16px;
+        background:
+            linear-gradient(180deg, #f3fbfb, #ffffff),
+            radial-gradient(circle at top right, rgba(45, 123, 122, 0.08), transparent 50%);
+    }
+
+    .cover-products {
+        display: grid;
+        gap: 12px;
+    }
+
+    .cover-product-card {
+        display: grid;
+        grid-template-columns: 92px 1fr;
+        gap: 10px;
+        align-items: center;
+        background: #fff;
+        border: 1px solid rgba(45, 123, 122, 0.12);
+        padding: 10px;
+    }
+
+    .cover-product-image {
+        height: 84px;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 8px 14px;
-        background: #d35549;
+        background: linear-gradient(180deg, #f4fbfb, #ffffff);
+    }
+
+    .cover-product-image img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+
+    .cover-product-name {
+        font-size: 0.74rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #31444b;
+        margin-bottom: 5px;
+    }
+
+    .cover-product-code {
+        display: inline-flex;
+        padding: 3px 7px;
+        border-radius: 999px;
+        background: #2d7b7a;
         color: #fff;
-        border-radius: 0 0 18px 18px;
+        font-size: 0.62rem;
         font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .cover-bottom {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 12px;
+        padding: 0 16px;
+    }
+
+    .footer-logo {
+        width: 46px;
+        height: 32px;
+        object-fit: contain;
+    }
+
+    .footer-page-box {
+        width: 34px;
+        height: 32px;
+        background: #fff;
+        color: #2d7b7a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        font-weight: 900;
+    }
+
+    .footer-copy {
+        font-size: 0.8rem;
+        font-weight: 700;
         text-align: center;
     }
 
-    .header-chip {
-        font-size: 1.24rem;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+    .footer-slogan {
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-align: right;
+    }
+
+    .catalog-shell {
+        padding-bottom: 54px;
+    }
+
+    .page-header {
+        height: 64px;
+        background: #2d7b7a;
+        color: #fff;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 14px;
+        padding: 0 16px;
+    }
+
+    .page-header .mini-logo {
+        width: 74px;
+        height: 42px;
+        object-fit: contain;
+        filter: brightness(0) invert(1);
     }
 
     .header-title {
-        min-height: 56px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        padding: 8px 12px;
-        color: #2d231c;
+        font-size: 0.98rem;
+        font-weight: 900;
         text-transform: uppercase;
+        letter-spacing: 0.08em;
         text-align: center;
         line-height: 1.2;
-        font-weight: 900;
-        letter-spacing: 0.08em;
     }
 
-    .header-title .branch-name {
-        font-size: 0.88rem;
-    }
-
-    .header-title .brand-name {
-        font-size: 0.98rem;
-    }
-
-    .header-right {
-        font-size: 0.94rem;
-        line-height: 1.15;
+    .header-brand {
+        font-size: 0.92rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        text-align: right;
+        line-height: 1.1;
     }
 
     .catalog-grid {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        padding: 12px 16px 0;
     }
 
     .product-card {
-        min-height: 226px;
+        min-height: 230px;
+        border: 1px solid rgba(45, 123, 122, 0.12);
+        border-radius: 14px;
+        padding: 10px 10px 12px;
         background: #fff;
-        border: 1px solid rgba(59, 37, 25, 0.12);
-        border-radius: 16px;
-        overflow: hidden;
         break-inside: avoid;
         page-break-inside: avoid;
     }
@@ -118,12 +281,9 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        height: 126px;
-        padding: 12px;
-        background:
-            radial-gradient(circle at top left, rgba(200, 136, 75, 0.15), transparent 55%),
-            linear-gradient(180deg, #f7efe4, #ffffff);
-        border-bottom: 1px solid rgba(59, 37, 25, 0.08);
+        height: 162px;
+        margin-bottom: 8px;
+        background: linear-gradient(180deg, #f4fbfb, #ffffff);
     }
 
     .product-image img {
@@ -132,87 +292,51 @@
         object-fit: contain;
     }
 
-    .product-body {
-        padding: 12px;
+    .product-title {
+        min-height: 46px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        line-height: 1.24;
+        margin-bottom: 6px;
+        color: #243038;
     }
 
     .product-code {
         display: inline-flex;
         padding: 4px 8px;
+        background: #2d7b7a;
+        color: #fff;
         border-radius: 999px;
-        background: rgba(200, 136, 75, 0.18);
-        color: #8a543d;
-        font-size: 0.68rem;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        margin-bottom: 8px;
-    }
-
-    .product-title {
-        font-size: 0.83rem;
-        font-weight: 800;
-        line-height: 1.32;
-        min-height: 46px;
-        margin-bottom: 10px;
-        color: #2d231c;
-    }
-
-    .product-description {
-        font-size: 0.7rem;
-        line-height: 1.45;
-        color: #51483f;
-        margin-bottom: 10px;
-        min-height: 40px;
-    }
-
-    .product-meta {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-        padding-top: 8px;
-        border-top: 1px solid rgba(59, 37, 25, 0.12);
-    }
-
-    .product-meta span {
-        display: block;
-        font-size: 0.6rem;
-        color: #7a726a;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        margin-bottom: 3px;
-    }
-
-    .product-meta strong {
-        font-size: 0.76rem;
-    }
-
-    .page-number {
-        position: absolute;
-        right: 24px;
-        bottom: 62px;
         font-size: 0.72rem;
-        color: #7a726a;
+        font-weight: 800;
+        letter-spacing: 0.04em;
     }
 
     .page-footer {
         position: absolute;
-        left: 24px;
-        right: 24px;
-        bottom: 12px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 54px;
+        background: #2d7b7a;
+        color: #fff;
+        display: grid;
+        grid-template-columns: auto 1fr auto auto;
+        gap: 12px;
+        align-items: center;
+        padding: 0 16px;
     }
 
-    .page-footer img {
-        width: 100%;
-        display: block;
+    .page-footer .footer-logo {
+        filter: brightness(0) invert(1);
     }
 
     .empty-state {
-        background: #fff;
-        border-radius: 18px;
-        border: 1px dashed rgba(59, 37, 25, 0.2);
+        margin: 24px 18px 0;
+        border: 1px dashed rgba(45, 123, 122, 0.28);
         padding: 48px 24px;
         text-align: center;
-        color: #7a726a;
+        color: #64748b;
     }
 
     @@page {
@@ -220,13 +344,91 @@
         margin: 0;
     }
 
+    .cardoza-cover .cover-top,
+    .page-header {
+        background: #fff;
+        color: #191619;
+    }
+
+    .cover-top .top-label,
+    .page-header .header-title,
+    .page-header .header-brand {
+        background: #191619;
+        color: #fff;
+        padding: 8px 12px;
+        border-radius: 0 0 12px 12px;
+    }
+
+    .page-header {
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .page-header .header-name {
+        text-align: center;
+        font-size: 0.88rem;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+
+    .cover-kicker,
+    .cover-chip {
+        color: #222;
+        background: #fff5e6;
+        border-color: #f49a25;
+    }
+
+    .cover-visual,
+    .cover-product-card,
+    .product-card {
+        background: #fff;
+        border-color: #e7e7e7;
+    }
+
+    .cover-product-code,
+    .product-code {
+        background: #191619;
+        color: #fff;
+    }
+
+    .cover-bottom,
+    .page-footer {
+        background: #fff;
+        color: #272727;
+        border-top: 1px solid #ececec;
+    }
+
+    .cover-bottom {
+        grid-template-columns: 82px 1fr auto auto;
+    }
+
+    .footer-logo,
+    .page-footer .footer-logo {
+        width: 82px;
+        height: 42px;
+        filter: none;
+    }
+
+    .footer-page-box {
+        color: #294263;
+        background: #fff;
+    }
+
+    .footer-slogan {
+        color: #356068;
+        font-family: Georgia, serif;
+        font-style: italic;
+        font-size: 1rem;
+    }
+
+    .catalog-page {
+        height: 297mm;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
     @@media print {
         .catalog-preview {
             background: #fff;
-        }
-
-        .screen-toolbar {
-            display: none;
         }
 
         .catalog-page {
@@ -237,73 +439,119 @@
 </style>
 
 <div class="catalog-preview">
+    <section class="catalog-page cardoza-cover">
+        <div class="cover-top">
+            <div class="top-label">Materiales y Accesorios</div>
+            <span>FERRETERIA RUIZ CARDOZA</span>
+        </div>
+        <div class="cover-body">
+            <div>
+                <div class="cover-kicker">Presentacion</div>
+                <div class="cover-logo-main">
+                    <img src="@Model.LogoPrincipalSrc" alt="Logo principal @Model.TituloSucursal" />
+                </div>
+                <div class="cover-subtitle">@subtituloCatalogo</div>
+                <div class="cover-copy">@Model.SloganPrincipal</div>
+                <div class="cover-copy">@Model.SloganSecundario</div>
+                <div class="cover-chip-row">
+                    <div class="cover-chip">@Model.Productos.Count productos</div>
+                    <div class="cover-chip">9 productos por pagina</div>
+                    <div class="cover-chip">Ordenado por marca</div>
+                </div>
+            </div>
+            <div class="cover-visual">
+                <div class="cover-products">
+                    @foreach (var productoPortada in portadaProductos)
+                    {
+                        <div class="cover-product-card">
+                            <div class="cover-product-image">
+                                <img src="/images/@(productoPortada.Codigo).jpg"
+                                     alt="@productoPortada.Descripcion"
+                                     onerror="this.onerror=null;this.src='/images/folder.png';" />
+                            </div>
+                            <div>
+                                <div class="cover-product-name">@productoPortada.Descripcion</div>
+                                <div class="cover-product-code">Cod: @productoPortada.Codigo</div>
+                            </div>
+                        </div>
+                    }
+                    @if (!portadaProductos.Any())
+                    {
+                        <div class="cover-product-card">
+                            <div class="cover-product-image">
+                                <img src="/images/folder.png" alt="Referencia del catalogo" />
+                            </div>
+                            <div>
+                                <div class="cover-product-name">Catalogo de herramientas y accesorios para uso profesional.</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="cover-bottom">
+            <img class="footer-logo" src="@Model.LogoSecundarioSrc" alt="Ferreteria Ruiz Cardoza" />
+            <div class="footer-copy">FERRETERIA RUIZ CARDOZA</div>
+            <div class="footer-page-box">1</div>
+            <div class="footer-slogan">@Model.SloganSecundario</div>
+        </div>
+    </section>
+
     @if (Model.Productos.Any())
     {
-        foreach (var grupoMarca in gruposMarca)
+        for (var indicePagina = 0; indicePagina < totalPaginasProductos; indicePagina++)
         {
-            for (var indiceGrupo = 0; indiceGrupo < grupoMarca.Paginas; indiceGrupo++)
+            paginaActual++;
+            var productosPagina = Model.Productos.Skip(indicePagina * productosPorPagina).Take(productosPorPagina).ToList();
+            var marcasPagina = productosPagina
+                .Select(x => string.IsNullOrWhiteSpace(x.Marca) ? "Sin marca" : x.Marca)
+                .Distinct()
+                .ToList();
+            var tituloMarca = marcasPagina.Count switch
             {
-                paginaActual++;
-                var productosPagina = grupoMarca.Productos.Skip(indiceGrupo * productosPorPagina).Take(productosPorPagina).ToList();
-                <section class="catalog-page">
-                    <div class="page-header">
-                        <div class="header-chip">Durman</div>
-                        <div class="header-title">
-                            <div class="branch-name">Ferreteria Ruiz Cardoza</div>
-                            <div class="brand-name">@grupoMarca.Marca</div>
-                        </div>
-                        <div class="header-right">Accesorios y Mas</div>
-                    </div>
+                0 => "Sin marca",
+                1 => marcasPagina[0],
+                2 => $"{marcasPagina[0]} / {marcasPagina[1]}",
+                _ => "Varias marcas"
+            };
+            <section class="catalog-page catalog-shell">
+                <div class="page-header">
+                    <div class="header-title">@Model.SloganPrincipal</div>
+                    <div class="header-name">FERRETERIA RUIZ CARDOZA</div>
+                    <div class="header-brand">@tituloMarca</div>
+                </div>
 
-                    <section class="catalog-grid">
-                        @foreach (var producto in productosPagina)
-                        {
-                            <article class="product-card">
-                                <div class="product-image">
-                                    <img src="/images/@(producto.Codigo).jpg"
-                                         alt="@producto.Descripcion"
-                                         onerror="this.onerror=null;this.src='/images/folder.png';" />
-                                </div>
-                                <div class="product-body">
-                                    <div class="product-code">@producto.Codigo</div>
-                                    <div class="product-title">@producto.Descripcion</div>
-                                    <div class="product-description">
-                                        Catalogo ordenado por marca para impresion y consulta comercial.
-                                    </div>
-                                    <div class="product-meta">
-                                        <div>
-                                            <span>Marca</span>
-                                            <strong>@producto.Marca</strong>
-                                        </div>
-                                        <div>
-                                            <span>Existencia</span>
-                                            <strong>@producto.Existencia</strong>
-                                        </div>
-                                    </div>
-                                </div>
-                            </article>
-                        }
-                    </section>
-
-                    <div class="page-number">Pagina @paginaActual de @totalPaginas</div>
-
-                    <div class="page-footer">
-                        <img src="@Model.PieSrc" alt="Pie de pagina @Model.TituloSucursal" />
-                    </div>
+                <section class="catalog-grid">
+                    @foreach (var producto in productosPagina)
+                    {
+                        <article class="product-card">
+                            <div class="product-image">
+                                <img src="/images/@(producto.Codigo).jpg"
+                                     alt="@producto.Descripcion"
+                                     onerror="this.onerror=null;this.src='/images/folder.png';" />
+                            </div>
+                            <div class="product-title">@producto.Descripcion</div>
+                            <div class="product-code">Codigo: @producto.Codigo</div>
+                        </article>
+                    }
                 </section>
-            }
+
+                <div class="page-footer">
+                    <img class="footer-logo" src="@Model.LogoSecundarioSrc" alt="Ferreteria Ruiz Cardoza" />
+                    <div class="footer-copy">FERRETERIA RUIZ CARDOZA</div>
+                    <div class="footer-page-box">@paginaActual</div>
+                    <div class="footer-slogan">@Model.SloganSecundario</div>
+                </div>
+            </section>
         }
     }
     else
     {
-        <section class="catalog-page">
+        <section class="catalog-page catalog-shell">
             <div class="page-header">
-                <div class="header-chip">Durman</div>
-                <div class="header-title">
-                    <div class="branch-name">Ferreteria Ruiz Cardoza</div>
-                    <div class="brand-name">Sin resultados</div>
-                </div>
-                <div class="header-right">Accesorios y Mas</div>
+                <div class="header-title">@Model.SloganPrincipal</div>
+                <div class="header-name">FERRETERIA RUIZ CARDOZA</div>
+                <div class="header-brand">Sin resultados</div>
             </div>
 
             <section class="empty-state">
@@ -311,10 +559,11 @@
                 <p class="mb-0">Ajuste el nombre o la opcion de existencia para generar el catalogo.</p>
             </section>
 
-            <div class="page-number">Pagina 1 de 1</div>
-
             <div class="page-footer">
-                <img src="@Model.PieSrc" alt="Pie de pagina @Model.TituloSucursal" />
+                <img class="footer-logo" src="@Model.LogoSecundarioSrc" alt="Ferreteria Ruiz Cardoza" />
+                <div class="footer-copy">FERRETERIA RUIZ CARDOZA</div>
+                <div class="footer-page-box">2</div>
+                <div class="footer-slogan">@Model.SloganSecundario</div>
             </div>
         </section>
     }

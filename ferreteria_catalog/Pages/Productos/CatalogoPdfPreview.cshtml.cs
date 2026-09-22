@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace ferreteria_catalog.Pages.Productos
 {
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Colab")]
     public class CatalogoPdfPreviewModel : PageModel
     {
         private readonly IProductoService _productoService;
@@ -19,11 +19,14 @@ namespace ferreteria_catalog.Pages.Productos
         public IReadOnlyList<ProductoDTO> Productos { get; private set; } = [];
         public string TituloSucursal { get; private set; } = string.Empty;
         public string SucursalId { get; private set; } = string.Empty;
-        public string EncabezadoSrc { get; private set; } = string.Empty;
-        public string PieSrc { get; private set; } = string.Empty;
+        public string LogoPrincipalSrc { get; private set; } = string.Empty;
+        public string LogoSecundarioSrc { get; private set; } = string.Empty;
+        public string ImagenReferenciaSrc { get; private set; } = string.Empty;
         public bool AutoPrint { get; private set; }
         public string Termino { get; private set; } = string.Empty;
         public bool SoloConExistencia { get; private set; } = true;
+        public string SloganPrincipal { get; private set; } = string.Empty;
+        public string SloganSecundario { get; private set; } = string.Empty;
         public bool EsChulin => SucursalId == "chulin";
         public bool EsCardoza => SucursalId == "cardoza";
 
@@ -35,16 +38,28 @@ namespace ferreteria_catalog.Pages.Productos
                 return RedirectToPage("/Productos/CatalogoPdf");
             }
 
+            if (configuracion.Id == "cardoza" && !User.IsInRole("Admin"))
+            {
+                return Forbid();
+            }
+
             var productos = await _productoService.ObtenerProductosCatalogoAsync(termino, soloConExistencia);
 
             Productos = productos.ToList();
             SucursalId = configuracion.Id;
             TituloSucursal = configuracion.Nombre;
-            EncabezadoSrc = ConvertirImagenBase64(configuracion.EncabezadoArchivo);
-            PieSrc = ConvertirImagenBase64(configuracion.PieArchivo);
+            LogoPrincipalSrc = ConvertirImagenBase64(configuracion.LogoPrincipalArchivo);
+            LogoSecundarioSrc = string.IsNullOrWhiteSpace(configuracion.LogoSecundarioArchivo)
+                ? string.Empty
+                : ConvertirImagenBase64(configuracion.LogoSecundarioArchivo);
+            ImagenReferenciaSrc = string.IsNullOrWhiteSpace(configuracion.ImagenReferenciaArchivo)
+                ? string.Empty
+                : ConvertirImagenBase64(configuracion.ImagenReferenciaArchivo);
             AutoPrint = autoPrint;
             Termino = termino?.Trim() ?? string.Empty;
             SoloConExistencia = soloConExistencia;
+            SloganPrincipal = configuracion.SloganPrincipal;
+            SloganSecundario = configuracion.SloganSecundario;
 
             return Page();
         }
@@ -58,13 +73,19 @@ namespace ferreteria_catalog.Pages.Productos
                 "chulin" => new SucursalCatalogoConfig(
                     "chulin",
                     "Ferreteria Chulin",
-                    "encabezado_chulin.png",
-                    "pie_pagina_chulin.png"),
+                    "Ferreteria chulin logo.jpg",
+                    "Ferreteria chulin encabezado.jpg",
+                    "Ferreteria chulin referencia.jpg",
+                    "Herramientas manuales, inalambricas y electricas.",
+                    "Accesorios para banos, cocinas y mucho mas."),
                 "cardoza" => new SucursalCatalogoConfig(
                     "cardoza",
                     "Ferreteria Ruiz Cardoza",
-                    "encabezado_cardoza.png",
-                    "pie_cardoza.png"),
+                    "Ferreteria ruiz cardoza logo.jpg",
+                    "Ferreteria ruiz cardoza pie de pagina.jpg",
+                    "Ferreteria ruiz cardoza referencia.jpg",
+                    "Materiales y Accesorios",
+                    "Servicio y Calidad"),
                 _ => null
             };
         }
@@ -85,6 +106,13 @@ namespace ferreteria_catalog.Pages.Productos
             return $"data:{mimeType};base64,{Convert.ToBase64String(bytes)}";
         }
 
-        private sealed record SucursalCatalogoConfig(string Id, string Nombre, string EncabezadoArchivo, string PieArchivo);
+        private sealed record SucursalCatalogoConfig(
+            string Id,
+            string Nombre,
+            string LogoPrincipalArchivo,
+            string? LogoSecundarioArchivo,
+            string? ImagenReferenciaArchivo,
+            string SloganPrincipal,
+            string SloganSecundario);
     }
 }

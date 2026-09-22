@@ -115,7 +115,7 @@
 
             function actualizarVisibilidadCatalogo() {
                 var rol = obtenerRolDesdeToken(token);
-                if (rol === 'Admin') {
+                if (rol === 'Admin' || rol === 'Colab') {
                     $('#catalogoPdfContainer').removeAttr('style');
                 } else {
                     $('#catalogoPdfContainer').attr('style', 'display:none !important;');

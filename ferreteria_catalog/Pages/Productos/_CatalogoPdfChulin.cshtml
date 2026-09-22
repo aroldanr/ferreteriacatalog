@@ -1,125 +1,270 @@
 @model ferreteria_catalog.Pages.Productos.CatalogoPdfPreviewModel
 @{
-    var descripcionFiltro = string.IsNullOrWhiteSpace(Model.Termino) ? "Todos los nombres" : $"Coincidencias para \"{Model.Termino}\"";
-    var existenciaFiltro = Model.SoloConExistencia ? "Solo con existencia" : "Todos los productos";
     var productosPorPagina = 9;
-    var gruposMarca = Model.Productos
-        .GroupBy(p => string.IsNullOrWhiteSpace(p.Marca) ? "Sin marca" : p.Marca)
-        .Select(grupo => new
-        {
-            Marca = grupo.Key,
-            Productos = grupo.ToList(),
-            Paginas = (int)Math.Ceiling(grupo.Count() / (double)productosPorPagina)
-        })
-        .ToList();
-    var totalPaginas = gruposMarca.Sum(x => x.Paginas);
-    var paginaActual = 0;
+    var portadaProductos = Model.Productos.Take(4).ToList();
+    var totalPaginasProductos = (int)Math.Ceiling(Model.Productos.Count / (double)productosPorPagina);
+    var totalPaginas = totalPaginasProductos + 1;
+    var paginaActual = 1;
+    var subtituloCatalogo = string.IsNullOrWhiteSpace(Model.Termino)
+        ? "Catalogo general por marcas"
+        : $"Catalogo filtrado por: {Model.Termino}";
 }
 
 <style>
     .catalog-preview {
         margin: 0;
         font-family: "Segoe UI", sans-serif;
-        background: #dfe6de;
+        background: #ffffff;
         color: #1d2329;
     }
 
     .catalog-page {
         width: 210mm;
         min-height: 297mm;
-        margin: 18px auto;
-        padding: 16px 24px 94px;
-        background: #f4f1ea;
-        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+        margin: 14px auto;
+        background: #ffffff;
         position: relative;
         page-break-after: always;
         overflow: hidden;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
     }
 
     .catalog-page:last-of-type {
         page-break-after: auto;
     }
 
-    .page-header {
-        margin-bottom: 16px;
-        background: linear-gradient(90deg, #f5f5f5 0%, #ffffff 31%, #ffffff 67%, #25ad47 67%, #25ad47 100%);
-        border-radius: 0 0 16px 16px;
-        min-height: 86px;
+    .chulin-cover {
         display: grid;
-        grid-template-columns: 1.4fr 1.1fr 0.9fr;
+        grid-template-rows: 64px 1fr 54px;
+    }
+
+    .chulin-band-top,
+    .chulin-band-bottom {
+        background: #d44d3c;
+        color: #fff;
+    }
+
+    .chulin-band-top {
+        display: flex;
         align-items: center;
+        justify-content: flex-end;
+        padding: 0 26px;
+        font-size: 1.02rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+    }
+
+    .chulin-band-bottom {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 14px;
+        padding: 0 18px;
+        font-size: 0.86rem;
+        font-weight: 700;
+    }
+
+    .cover-body {
+        display: grid;
+        grid-template-columns: 1.02fr 0.98fr;
+        align-items: stretch;
+        gap: 24px;
+        padding: 30px 28px 24px;
+    }
+
+    .cover-kicker {
+        display: inline-flex;
+        margin-bottom: 14px;
+        padding: 6px 12px;
+        background: rgba(212, 77, 60, 0.1);
+        color: #d44d3c;
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border-radius: 999px;
+    }
+
+    .cover-title {
+        font-size: 2.6rem;
+        font-weight: 900;
+        line-height: 0.98;
+        letter-spacing: 0.08em;
+        color: #d7dcdf;
+        text-transform: uppercase;
+        text-shadow: 1px 1px 0 #7f888f;
+        margin-bottom: 18px;
+    }
+
+    .cover-subtitle {
+        font-size: 1.18rem;
+        font-weight: 800;
+        color: #1c242b;
+        margin-bottom: 12px;
+        text-transform: uppercase;
+    }
+
+    .cover-copy {
+        font-size: 1rem;
+        line-height: 1.6;
+        color: #4b5563;
+        margin-bottom: 18px;
+    }
+
+    .cover-chip-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .cover-chip {
+        padding: 7px 12px;
+        border: 1px solid rgba(212, 77, 60, 0.28);
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #b0493c;
+        background: #fff;
+    }
+
+    .cover-visual {
+        position: relative;
+        background:
+            linear-gradient(180deg, #fff6f3, #ffffff),
+            linear-gradient(90deg, rgba(212, 77, 60, 0.06), transparent 55%);
+        border: 2px dashed rgba(224, 139, 95, 0.65);
+        padding: 16px;
         overflow: hidden;
     }
 
-    .header-branch {
-        padding: 12px 16px 12px 18px;
-        font-size: 1.92rem;
-        font-weight: 900;
-        letter-spacing: 0.15em;
-        color: #d8dcdf;
-        text-shadow: 1px 1px 0 #707980;
-        text-transform: uppercase;
-        line-height: 1;
-        white-space: nowrap;
+    .cover-visual::before {
+        content: "";
+        position: absolute;
+        inset: 14px;
+        border: 1px solid rgba(212, 77, 60, 0.08);
+        pointer-events: none;
     }
 
-    .header-brand {
-        padding: 10px 14px;
-        text-align: center;
-        font-size: 1rem;
-        font-weight: 800;
-        color: #1d2329;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        line-height: 1.2;
+    .cover-grid {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
     }
 
-    .header-spacer {
-        min-height: 100%;
+    .cover-product-card {
+        background: #fff;
+        border: 1px dashed rgba(224, 139, 95, 0.7);
+        padding: 10px;
     }
 
-    .header-right {
-        min-height: 100%;
-        padding: 10px 12px;
+    .cover-product-card.wide {
+        grid-column: span 2;
+    }
+
+    .cover-product-image {
+        height: 120px;
         display: flex;
         align-items: center;
         justify-content: center;
+        margin-bottom: 8px;
+    }
+
+    .cover-product-image img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+
+    .cover-product-card.wide .cover-product-image {
+        height: 150px;
+    }
+
+    .cover-product-name {
+        font-size: 0.72rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #374151;
+    }
+
+    .cover-product-code {
+        display: inline-flex;
+        margin-top: 6px;
+        padding: 3px 7px;
+        background: #111827;
         color: #fff;
-        font-size: 0.92rem;
+        font-size: 0.62rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .catalog-shell {
+        padding-bottom: 54px;
+    }
+
+    .page-header {
+        height: 64px;
+        background: #d44d3c;
+        color: #fff;
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+        align-items: center;
+        padding: 0 18px;
+    }
+
+    .header-branch {
+        font-size: 1.62rem;
+        font-weight: 900;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #f3f5f6;
+        text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.2);
+        line-height: 1;
+    }
+
+    .header-right {
+        text-align: right;
+        font-size: 0.94rem;
         font-weight: 800;
         line-height: 1.1;
-        text-align: center;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        overflow-wrap: anywhere;
     }
 
     .catalog-grid {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0;
+        padding: 0 16px;
     }
 
     .product-card {
-        background: #fff;
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        border-radius: 14px;
-        overflow: hidden;
+        min-height: 222px;
+        padding: 10px 12px 12px;
+        border-right: 2px dashed #e08b5f;
+        border-bottom: 2px dashed #e08b5f;
+        background: #ffffff;
         break-inside: avoid;
         page-break-inside: avoid;
-        min-height: 214px;
+    }
+
+    .product-card:nth-child(3n) {
+        border-right: none;
+    }
+
+    .product-card:nth-last-child(-n+3) {
+        border-bottom: none;
     }
 
     .product-image {
         display: flex;
         align-items: center;
         justify-content: center;
-        height: 122px;
-        padding: 10px;
-        background:
-            linear-gradient(135deg, rgba(31, 143, 80, 0.09), rgba(255, 255, 255, 0.95)),
-            linear-gradient(45deg, rgba(15, 90, 49, 0.05), transparent 60%);
-        border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        height: 158px;
+        margin-bottom: 8px;
+        background: #ffffff;
     }
 
     .product-image img {
@@ -128,81 +273,73 @@
         object-fit: contain;
     }
 
-    .product-body {
-        padding: 12px;
+    .product-title {
+        min-height: 48px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        line-height: 1.25;
+        margin-bottom: 6px;
+        color: #252b32;
     }
 
     .product-code {
         display: inline-flex;
-        padding: 3px 8px;
-        border-radius: 999px;
-        background: rgba(31, 143, 80, 0.12);
-        color: #0e5a31;
-        font-size: 0.68rem;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        margin-bottom: 8px;
-    }
-
-    .product-title {
-        font-size: 0.82rem;
-        font-weight: 700;
-        line-height: 1.35;
-        min-height: 48px;
-        margin-bottom: 10px;
-    }
-
-    .product-meta {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-    }
-
-    .product-meta div {
-        border-top: 1px solid #d9d9d9;
-        padding-top: 8px;
-    }
-
-    .product-meta span {
-        display: block;
-        font-size: 0.62rem;
-        color: #667085;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        margin-bottom: 3px;
-    }
-
-    .product-meta strong {
-        font-size: 0.78rem;
-    }
-
-    .page-number {
-        position: absolute;
-        right: 24px;
-        bottom: 64px;
+        padding: 4px 8px;
+        background: #111827;
+        color: #fff;
         font-size: 0.72rem;
-        color: #667085;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
     }
 
     .page-footer {
         position: absolute;
-        left: 24px;
-        right: 24px;
-        bottom: 12px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 54px;
+        background: #d44d3c;
+        color: #fff;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 12px;
+        padding: 0 16px;
     }
 
-    .page-footer img {
-        width: 100%;
-        display: block;
+    .footer-page-box {
+        width: 32px;
+        height: 32px;
+        background: #fff;
+        color: #2f4f87;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        font-weight: 900;
+    }
+
+    .footer-copy {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .footer-slogan {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-align: right;
+        line-height: 1.2;
     }
 
     .empty-state {
-        background: #fff;
-        border-radius: 18px;
-        border: 1px dashed rgba(15, 23, 42, 0.2);
+        margin: 24px 18px 0;
+        border: 2px dashed #e08b5f;
         padding: 48px 24px;
         text-align: center;
-        color: #667085;
+        color: #6b7280;
     }
 
     @@page {
@@ -210,13 +347,62 @@
         margin: 0;
     }
 
+    .chulin-header-title {
+        display: block;
+        color: #f7f7f7;
+        font-family: Impact, "Arial Narrow", sans-serif;
+        font-size: 1.6rem;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        line-height: 1;
+        white-space: nowrap;
+        text-shadow: 1px 1px 0 #757575, -1px -1px 0 #aaa, 2px 2px 3px #999;
+    }
+
+    .chulin-cover-logo {
+        display: block;
+        width: 100%;
+        max-height: 112mm;
+        margin: 4mm auto 10mm;
+        object-fit: contain;
+        background: #cf4251;
+    }
+
+    .chulin-band-top {
+        background: #fff;
+        color: #242424;
+        justify-content: space-between;
+    }
+
+    .page-header {
+        background: #fff;
+        color: #222;
+    }
+
+    .header-right {
+        background: #cf4251;
+        color: #fff;
+        padding: 8px 12px;
+    }
+
+    .chulin-band-bottom,
+    .page-footer {
+        background: #cf4251;
+    }
+
+    .product-card {
+        border-color: #b96e41;
+    }
+
+    .catalog-page {
+        height: 297mm;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
     @@media print {
         .catalog-preview {
             background: #fff;
-        }
-
-        .screen-toolbar {
-            display: none;
         }
 
         .catalog-page {
@@ -227,64 +413,111 @@
 </style>
 
 <div class="catalog-preview">
+    <section class="catalog-page chulin-cover">
+        <div class="chulin-band-top">
+            <span class="chulin-header-title">FERRETERIA CHULIN</span>
+            <span>Catalogo</span>
+        </div>
+        <div class="cover-body">
+            <div>
+                <div class="cover-kicker">Presentacion</div>
+                <img class="chulin-cover-logo" src="@Model.LogoPrincipalSrc" alt="Ferreteria Chulin" />
+                <div class="cover-subtitle">@subtituloCatalogo</div>
+                <div class="cover-copy">@Model.SloganPrincipal</div>
+                <div class="cover-copy">@Model.SloganSecundario</div>
+                <div class="cover-chip-row">
+                    <div class="cover-chip">@Model.Productos.Count productos</div>
+                    <div class="cover-chip">9 productos por pagina</div>
+                    <div class="cover-chip">Ordenado por marca</div>
+                </div>
+            </div>
+            <div class="cover-visual">
+                <div class="cover-grid">
+                    @for (var i = 0; i < portadaProductos.Count; i++)
+                    {
+                        var productoPortada = portadaProductos[i];
+                        var clasesPortada = i == 0 ? "cover-product-card wide" : "cover-product-card";
+                        <div class="@clasesPortada">
+                            <div class="cover-product-image">
+                                <img src="/images/@(productoPortada.Codigo).jpg"
+                                     alt="@productoPortada.Descripcion"
+                                     onerror="this.onerror=null;this.src='/images/folder.png';" />
+                            </div>
+                            <div class="cover-product-name">@productoPortada.Descripcion</div>
+                            <div class="cover-product-code">Cod: @productoPortada.Codigo</div>
+                        </div>
+                    }
+                    @if (!portadaProductos.Any())
+                    {
+                        <div class="cover-product-card wide">
+                            <div class="cover-product-image">
+                                <img src="/images/folder.png" alt="Referencia del catalogo" />
+                            </div>
+                            <div class="cover-product-name">Catalogo de herramientas, accesorios y soluciones para el hogar.</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="chulin-band-bottom">
+            <div class="footer-page-box">1</div>
+            <div class="footer-copy">Herramientas de calidad</div>
+            <div class="footer-slogan">@Model.SloganPrincipal<br />@Model.SloganSecundario</div>
+        </div>
+    </section>
+
     @if (Model.Productos.Any())
     {
-        foreach (var grupoMarca in gruposMarca)
+        for (var indicePagina = 0; indicePagina < totalPaginasProductos; indicePagina++)
         {
-            for (var indiceGrupo = 0; indiceGrupo < grupoMarca.Paginas; indiceGrupo++)
+            paginaActual++;
+            var productosPagina = Model.Productos.Skip(indicePagina * productosPorPagina).Take(productosPorPagina).ToList();
+            var marcasPagina = productosPagina
+                .Select(x => string.IsNullOrWhiteSpace(x.Marca) ? "Sin marca" : x.Marca)
+                .Distinct()
+                .ToList();
+            var tituloMarca = marcasPagina.Count switch
             {
-                paginaActual++;
-                var productosPagina = grupoMarca.Productos.Skip(indiceGrupo * productosPorPagina).Take(productosPorPagina).ToList();
-                <section class="catalog-page">
-                    <div class="page-header">
-                        <div class="header-branch">Ferreteria Chulin</div>
-                        <div class="header-spacer"></div>
-                        <div class="header-right">@grupoMarca.Marca</div>
-                    </div>
+                0 => "Sin marca",
+                1 => marcasPagina[0],
+                2 => $"{marcasPagina[0]} / {marcasPagina[1]}",
+                _ => "Varias marcas"
+            };
+            <section class="catalog-page catalog-shell">
+                <div class="page-header">
+                    <span class="chulin-header-title">FERRETERIA CHULIN</span>
+                    <div class="header-right">@tituloMarca</div>
+                </div>
 
-                    <section class="catalog-grid">
-                        @foreach (var producto in productosPagina)
-                        {
-                            <article class="product-card">
-                                <div class="product-image">
-                                    <img src="/images/@(producto.Codigo).jpg"
-                                         alt="@producto.Descripcion"
-                                         onerror="this.onerror=null;this.src='/images/folder.png';" />
-                                </div>
-                                <div class="product-body">
-                                    <div class="product-code">@producto.Codigo</div>
-                                    <div class="product-title">@producto.Descripcion</div>
-                                    <div class="product-meta">
-                                        <div>
-                                            <span>Marca</span>
-                                            <strong>@producto.Marca</strong>
-                                        </div>
-                                        <div>
-                                            <span>Existencia</span>
-                                            <strong>@producto.Existencia</strong>
-                                        </div>
-                                    </div>
-                                </div>
-                            </article>
-                        }
-                    </section>
-
-                    <div class="page-number">Pagina @paginaActual de @totalPaginas</div>
-
-                    <div class="page-footer">
-                        <img src="@Model.PieSrc" alt="Pie de pagina @Model.TituloSucursal" />
-                    </div>
+                <section class="catalog-grid">
+                    @foreach (var producto in productosPagina)
+                    {
+                        <article class="product-card">
+                            <div class="product-image">
+                                <img src="/images/@(producto.Codigo).jpg"
+                                     alt="@producto.Descripcion"
+                                     onerror="this.onerror=null;this.src='/images/folder.png';" />
+                            </div>
+                            <div class="product-title">@producto.Descripcion</div>
+                            <div class="product-code">Cod: @producto.Codigo</div>
+                        </article>
+                    }
                 </section>
-            }
+
+                <div class="page-footer">
+                    <div class="footer-page-box">@paginaActual</div>
+                    <div class="footer-copy">Herramientas de calidad</div>
+                    <div class="footer-slogan">@Model.SloganPrincipal<br />@Model.SloganSecundario</div>
+                </div>
+            </section>
         }
     }
     else
     {
-        <section class="catalog-page">
+        <section class="catalog-page catalog-shell">
             <div class="page-header">
-                <div class="header-branch">Ferreteria Chulin</div>
-                <div class="header-brand">Sin resultados</div>
-                <div class="header-right">Catalogo por Marca</div>
+                <span class="chulin-header-title">FERRETERIA CHULIN</span>
+                <div class="header-right">Sin resultados</div>
             </div>
 
             <section class="empty-state">
@@ -292,10 +525,10 @@
                 <p class="mb-0">Ajuste el nombre o la opcion de existencia para generar el catalogo.</p>
             </section>
 
-            <div class="page-number">Pagina 1 de 1</div>
-
             <div class="page-footer">
-                <img src="@Model.PieSrc" alt="Pie de pagina @Model.TituloSucursal" />
+                <div class="footer-page-box">2</div>
+                <div class="footer-copy">Herramientas de calidad</div>
+                <div class="footer-slogan">@Model.SloganPrincipal<br />@Model.SloganSecundario</div>
             </div>
         </section>
     }

@@ -3,14 +3,12 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace ferreteria_catalog.Pages.Productos
 {
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Colab")]
     public class CatalogoPdfModel : PageModel
     {
-        public IReadOnlyList<SucursalCatalogoOption> Sucursales { get; } =
-        [
-            new("chulin", "Ferreteria Chulin"),
-            new("cardoza", "Ferreteria Ruiz Cardoza")
-        ];
+        public IReadOnlyList<SucursalCatalogoOption> Sucursales => User.IsInRole("Admin")
+            ? [new("chulin", "Ferreteria Chulin"), new("cardoza", "Ferreteria Ruiz Cardoza")]
+            : [new("chulin", "Ferreteria Chulin")];
     }
 
     public record SucursalCatalogoOption(string Id, string Nombre);
