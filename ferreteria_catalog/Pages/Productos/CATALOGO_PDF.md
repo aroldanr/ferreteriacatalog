@@ -29,7 +29,7 @@ Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de producto
 - Se mantuvo una vista previa separada antes de descargar PDF.
 - No se genera un PDF binario en servidor. La descarga se hace con `window.print()` y `Guardar como PDF`.
 - Se usan dos plantillas distintas por sucursal porque el layout puede variar.
-- Cada sucursal ahora genera una portada de presentacion antes de las paginas de productos.
+- Cada sucursal usa una imagen de portada completa en formato A4 antes de las paginas de productos.
 - El encabezado y el pie de ambas sucursales se reconstruyen con HTML/CSS e incorporan los nuevos JPG de marca.
 - La consulta del catalogo ordena por `Marca`, luego por `Descripcion`, y despues por `ProductoId`.
 - La paginacion del catalogo se arma por grupos de marca y usa `9` productos por pagina en ambas sucursales.
@@ -69,6 +69,8 @@ Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de producto
   - `Ferreteria ruiz cardoza logo.jpg`
   - `Ferreteria ruiz cardoza pie de pagina.jpg`
   - `Ferreteria ruiz cardoza referencia.jpg` (guia visual)
+  - `PORTADA CHULIN 02.jpg.jpeg` (portada completa Chulin)
+  - `PORTADA FERRETERUA RUZ CARDOZA.jpg.jpeg` (portada completa Cardoza)
 - Las imagenes de producto se leen desde `/images/{codigo}.jpg`.
 - Si una imagen no existe, la plantilla usa `/images/folder.png`.
 

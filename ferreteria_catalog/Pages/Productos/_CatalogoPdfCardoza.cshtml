@@ -1,13 +1,8 @@
 @model ferreteria_catalog.Pages.Productos.CatalogoPdfPreviewModel
 @{
     var productosPorPagina = 9;
-    var portadaProductos = Model.Productos.Take(3).ToList();
     var totalPaginasProductos = (int)Math.Ceiling(Model.Productos.Count / (double)productosPorPagina);
-    var totalPaginas = totalPaginasProductos + 1;
     var paginaActual = 1;
-    var subtituloCatalogo = string.IsNullOrWhiteSpace(Model.Termino)
-        ? "Catalogo general por marcas"
-        : $"Catalogo filtrado por: {Model.Termino}";
 }
 
 <style>
@@ -426,6 +421,13 @@
         print-color-adjust: exact;
     }
 
+    .full-page-cover {
+        display: block;
+        width: 210mm;
+        height: 297mm;
+        object-fit: cover;
+    }
+
     @@media print {
         .catalog-preview {
             background: #fff;
@@ -439,62 +441,8 @@
 </style>
 
 <div class="catalog-preview">
-    <section class="catalog-page cardoza-cover">
-        <div class="cover-top">
-            <div class="top-label">Materiales y Accesorios</div>
-            <span>FERRETERIA RUIZ CARDOZA</span>
-        </div>
-        <div class="cover-body">
-            <div>
-                <div class="cover-kicker">Presentacion</div>
-                <div class="cover-logo-main">
-                    <img src="@Model.LogoPrincipalSrc" alt="Logo principal @Model.TituloSucursal" />
-                </div>
-                <div class="cover-subtitle">@subtituloCatalogo</div>
-                <div class="cover-copy">@Model.SloganPrincipal</div>
-                <div class="cover-copy">@Model.SloganSecundario</div>
-                <div class="cover-chip-row">
-                    <div class="cover-chip">@Model.Productos.Count productos</div>
-                    <div class="cover-chip">9 productos por pagina</div>
-                    <div class="cover-chip">Ordenado por marca</div>
-                </div>
-            </div>
-            <div class="cover-visual">
-                <div class="cover-products">
-                    @foreach (var productoPortada in portadaProductos)
-                    {
-                        <div class="cover-product-card">
-                            <div class="cover-product-image">
-                                <img src="/images/@(productoPortada.Codigo).jpg"
-                                     alt="@productoPortada.Descripcion"
-                                     onerror="this.onerror=null;this.src='/images/folder.png';" />
-                            </div>
-                            <div>
-                                <div class="cover-product-name">@productoPortada.Descripcion</div>
-                                <div class="cover-product-code">Cod: @productoPortada.Codigo</div>
-                            </div>
-                        </div>
-                    }
-                    @if (!portadaProductos.Any())
-                    {
-                        <div class="cover-product-card">
-                            <div class="cover-product-image">
-                                <img src="/images/folder.png" alt="Referencia del catalogo" />
-                            </div>
-                            <div>
-                                <div class="cover-product-name">Catalogo de herramientas y accesorios para uso profesional.</div>
-                            </div>
-                        </div>
-                    }
-                </div>
-            </div>
-        </div>
-        <div class="cover-bottom">
-            <img class="footer-logo" src="@Model.LogoSecundarioSrc" alt="Ferreteria Ruiz Cardoza" />
-            <div class="footer-copy">FERRETERIA RUIZ CARDOZA</div>
-            <div class="footer-page-box">1</div>
-            <div class="footer-slogan">@Model.SloganSecundario</div>
-        </div>
+    <section class="catalog-page">
+        <img class="full-page-cover" src="@Model.PortadaSrc" alt="Portada del catalogo de Ferreteria Ruiz Cardoza" />
     </section>
 
     @if (Model.Productos.Any())
@@ -516,7 +464,7 @@
             };
             <section class="catalog-page catalog-shell">
                 <div class="page-header">
-                    <div class="header-title">@Model.SloganPrincipal</div>
+                    <div class="header-title">Ferreteria Ruiz Cardoza</div>
                     <div class="header-name">FERRETERIA RUIZ CARDOZA</div>
                     <div class="header-brand">@tituloMarca</div>
                 </div>
@@ -549,7 +497,7 @@
     {
         <section class="catalog-page catalog-shell">
             <div class="page-header">
-                <div class="header-title">@Model.SloganPrincipal</div>
+                <div class="header-title">Ferreteria Ruiz Cardoza</div>
                 <div class="header-name">FERRETERIA RUIZ CARDOZA</div>
                 <div class="header-brand">Sin resultados</div>
             </div>

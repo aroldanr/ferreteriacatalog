@@ -21,7 +21,7 @@ namespace ferreteria_catalog.Pages.Productos
         public string SucursalId { get; private set; } = string.Empty;
         public string LogoPrincipalSrc { get; private set; } = string.Empty;
         public string LogoSecundarioSrc { get; private set; } = string.Empty;
-        public string ImagenReferenciaSrc { get; private set; } = string.Empty;
+        public string PortadaSrc { get; private set; } = string.Empty;
         public bool AutoPrint { get; private set; }
         public string Termino { get; private set; } = string.Empty;
         public bool SoloConExistencia { get; private set; } = true;
@@ -52,9 +52,7 @@ namespace ferreteria_catalog.Pages.Productos
             LogoSecundarioSrc = string.IsNullOrWhiteSpace(configuracion.LogoSecundarioArchivo)
                 ? string.Empty
                 : ConvertirImagenBase64(configuracion.LogoSecundarioArchivo);
-            ImagenReferenciaSrc = string.IsNullOrWhiteSpace(configuracion.ImagenReferenciaArchivo)
-                ? string.Empty
-                : ConvertirImagenBase64(configuracion.ImagenReferenciaArchivo);
+            PortadaSrc = ConvertirImagenBase64(configuracion.PortadaArchivo);
             AutoPrint = autoPrint;
             Termino = termino?.Trim() ?? string.Empty;
             SoloConExistencia = soloConExistencia;
@@ -75,7 +73,7 @@ namespace ferreteria_catalog.Pages.Productos
                     "Ferreteria Chulin",
                     "Ferreteria chulin logo.jpg",
                     "Ferreteria chulin encabezado.jpg",
-                    "Ferreteria chulin referencia.jpg",
+                    "PORTADA CHULIN 02.jpg.jpeg",
                     "Herramientas manuales, inalambricas y electricas.",
                     "Accesorios para banos, cocinas y mucho mas."),
                 "cardoza" => new SucursalCatalogoConfig(
@@ -83,7 +81,7 @@ namespace ferreteria_catalog.Pages.Productos
                     "Ferreteria Ruiz Cardoza",
                     "Ferreteria ruiz cardoza logo.jpg",
                     "Ferreteria ruiz cardoza pie de pagina.jpg",
-                    "Ferreteria ruiz cardoza referencia.jpg",
+                    "PORTADA FERRETERUA RUZ CARDOZA.jpg.jpeg",
                     "Materiales y Accesorios",
                     "Servicio y Calidad"),
                 _ => null
@@ -111,7 +109,7 @@ namespace ferreteria_catalog.Pages.Productos
             string Nombre,
             string LogoPrincipalArchivo,
             string? LogoSecundarioArchivo,
-            string? ImagenReferenciaArchivo,
+            string PortadaArchivo,
             string SloganPrincipal,
             string SloganSecundario);
     }

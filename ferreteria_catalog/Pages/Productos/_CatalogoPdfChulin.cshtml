@@ -1,13 +1,8 @@
 @model ferreteria_catalog.Pages.Productos.CatalogoPdfPreviewModel
 @{
     var productosPorPagina = 9;
-    var portadaProductos = Model.Productos.Take(4).ToList();
     var totalPaginasProductos = (int)Math.Ceiling(Model.Productos.Count / (double)productosPorPagina);
-    var totalPaginas = totalPaginasProductos + 1;
     var paginaActual = 1;
-    var subtituloCatalogo = string.IsNullOrWhiteSpace(Model.Termino)
-        ? "Catalogo general por marcas"
-        : $"Catalogo filtrado por: {Model.Termino}";
 }
 
 <style>
@@ -241,7 +236,8 @@
     }
 
     .product-card {
-        min-height: 222px;
+        box-sizing: border-box;
+        min-height: 330px;
         padding: 10px 12px 12px;
         border-right: 2px dashed #e08b5f;
         border-bottom: 2px dashed #e08b5f;
@@ -380,14 +376,19 @@
     }
 
     .header-right {
-        background: #cf4251;
+        background: #000;
         color: #fff;
         padding: 8px 12px;
     }
 
     .chulin-band-bottom,
     .page-footer {
-        background: #cf4251;
+        background: #000;
+    }
+
+    .product-code,
+    .cover-product-code {
+        background: #c81720;
     }
 
     .product-card {
@@ -398,6 +399,13 @@
         height: 297mm;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
+    }
+
+    .full-page-cover {
+        display: block;
+        width: 210mm;
+        height: 297mm;
+        object-fit: cover;
     }
 
     @@media print {
@@ -413,57 +421,8 @@
 </style>
 
 <div class="catalog-preview">
-    <section class="catalog-page chulin-cover">
-        <div class="chulin-band-top">
-            <span class="chulin-header-title">FERRETERIA CHULIN</span>
-            <span>Catalogo</span>
-        </div>
-        <div class="cover-body">
-            <div>
-                <div class="cover-kicker">Presentacion</div>
-                <img class="chulin-cover-logo" src="@Model.LogoPrincipalSrc" alt="Ferreteria Chulin" />
-                <div class="cover-subtitle">@subtituloCatalogo</div>
-                <div class="cover-copy">@Model.SloganPrincipal</div>
-                <div class="cover-copy">@Model.SloganSecundario</div>
-                <div class="cover-chip-row">
-                    <div class="cover-chip">@Model.Productos.Count productos</div>
-                    <div class="cover-chip">9 productos por pagina</div>
-                    <div class="cover-chip">Ordenado por marca</div>
-                </div>
-            </div>
-            <div class="cover-visual">
-                <div class="cover-grid">
-                    @for (var i = 0; i < portadaProductos.Count; i++)
-                    {
-                        var productoPortada = portadaProductos[i];
-                        var clasesPortada = i == 0 ? "cover-product-card wide" : "cover-product-card";
-                        <div class="@clasesPortada">
-                            <div class="cover-product-image">
-                                <img src="/images/@(productoPortada.Codigo).jpg"
-                                     alt="@productoPortada.Descripcion"
-                                     onerror="this.onerror=null;this.src='/images/folder.png';" />
-                            </div>
-                            <div class="cover-product-name">@productoPortada.Descripcion</div>
-                            <div class="cover-product-code">Cod: @productoPortada.Codigo</div>
-                        </div>
-                    }
-                    @if (!portadaProductos.Any())
-                    {
-                        <div class="cover-product-card wide">
-                            <div class="cover-product-image">
-                                <img src="/images/folder.png" alt="Referencia del catalogo" />
-                            </div>
-                            <div class="cover-product-name">Catalogo de herramientas, accesorios y soluciones para el hogar.</div>
-                        </div>
-                    }
-                </div>
-            </div>
-        </div>
-        <div class="chulin-band-bottom">
-            <div class="footer-page-box">1</div>
-            <div class="footer-copy">Herramientas de calidad</div>
-            <div class="footer-slogan">@Model.SloganPrincipal<br />@Model.SloganSecundario</div>
-        </div>
+    <section class="catalog-page">
+        <img class="full-page-cover" src="@Model.PortadaSrc" alt="Portada del catalogo de Ferreteria Chulin" />
     </section>
 
     @if (Model.Productos.Any())
