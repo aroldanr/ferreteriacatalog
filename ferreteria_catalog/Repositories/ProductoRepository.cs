@@ -129,7 +129,7 @@ namespace ferreteria_catalog.Repositories
                 ProductoId = p.ProductoId,
                 Codigo = p.Codigo,
                 Descripcion = p.Descripcion,
-                UndxBulto = p.Existencia.Stock,
+                UndxBulto = p.UndxBulto,
                 Marca = p.Marca.NombreMarca,
                 ImagenURL = p.ImagenURL,
                 Existencia = existencias.ContainsKey(p.ProductoId) ? existencias[p.ProductoId] : 0

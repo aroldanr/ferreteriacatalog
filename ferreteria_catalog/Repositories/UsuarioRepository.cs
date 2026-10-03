@@ -28,11 +28,28 @@ namespace ferreteria_catalog.Repositories
                     return response;
                 }
 
+                var rolId = model.RolId;
+                if (!string.IsNullOrWhiteSpace(model.NombreRol))
+                {
+                    rolId = await _context.Role
+                        .Where(x => x.NombreRol == model.NombreRol)
+                        .Select(x => x.RolId)
+                        .FirstOrDefaultAsync();
+                }
+
+                if (rolId <= 0 || !await _context.Role.AnyAsync(x => x.RolId == rolId))
+                {
+                    response.IsSuccess = false;
+                    response.Message = "El rol seleccionado no existe.";
+                    response.Data = false;
+                    return response;
+                }
+
                 var usuario = new Usuario
                 {
                     NombreUsuario = model.NombreUsuario,
                     PasswordHash = BCrypt.Net.BCrypt.HashPassword(model.Password),
-                    RolId = model.RolId
+                    RolId = rolId
                 };
 
                 _context.Usuario.Add(usuario);

@@ -9,6 +9,15 @@ namespace ferreteria_catalog.Models
         Colab = 2
     }
 
+    public static class RolesSistema
+    {
+        public const string Admin = "Admin";
+        public const string Colab = "Colab";
+        public const string Vendedor = "Vendedor";
+        public const string ConsultaProductos = "Admin,Colab,Vendedor";
+        public const string GeneracionCatalogos = "Admin,Colab";
+    }
+
     public static class ModulosSistemaInfo
     {
         public const string CargarImagenNombre = "Cargar Imagen";

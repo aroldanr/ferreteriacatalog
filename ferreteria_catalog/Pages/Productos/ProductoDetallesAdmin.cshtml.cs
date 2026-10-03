@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace ferreteria_catalog.Pages.Productos
 {
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = RolesSistema.ConsultaProductos)]
     public class ProductoDetallesAdminModel : PageModel
     {
         private readonly IProductoService _productoService;

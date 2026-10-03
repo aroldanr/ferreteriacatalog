@@ -22,7 +22,7 @@
             <h1 id="nombreProducto"></h1>
             <p><strong>Código:</strong> <span id="codigo"></span></p>
             <p><strong>Marca:</strong> <span id="marca"></span></p>
-            <p><strong>Existencia:</strong> <span id="existencia"></span></p>
+            <p id="existenciaContainer"><strong>Existencia:</strong> <span id="existencia"></span></p>
             <p><strong>Descripción:</strong> <span id="descripcion"></span></p>
         </div>
     </div>
@@ -41,7 +41,11 @@
                     $('#nombreProducto').text(data.descripcion);
                     $('#codigo').text(data.codigo);
                     $('#marca').text(data.marca);
-                    $('#existencia').text(data.existencia);
+                    if (data.existencia == null) {
+                        $('#existenciaContainer').remove();
+                    } else {
+                        $('#existencia').text(data.existencia);
+                    }
                     $('#descripcion').text(data.descripcion);
                     $('#imagen').attr('src', '/images/' + data.codigo + '.jpg');
                     $('#imagen').attr('alt', data.descripcion);

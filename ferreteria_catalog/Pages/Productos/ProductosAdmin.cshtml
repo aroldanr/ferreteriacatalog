@@ -144,7 +144,7 @@
                                                 <div class="card-body card-body-custom">
                                                     <h5 class="card-title">${item.descripcion}</h5>
                                                             <p class="card-text">${item.codigo}</p>
-                                                    <p class="card-text"><strong>Existencia:</strong> ${item.existencia}</p>
+                                                    ${item.existencia != null ? `<p class="card-text"><strong>Existencia:</strong> ${item.existencia}</p>` : ''}
                                                     <div class="d-flex justify-content-between align-items-center">
                                                         <small class="text-muted">${item.marca}</small>
                                                     </div>

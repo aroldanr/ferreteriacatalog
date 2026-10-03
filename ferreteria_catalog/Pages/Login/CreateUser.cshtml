@@ -19,9 +19,9 @@
         <label for="rolId">Rol</label>
         <select class="form-control" id="rolId" required>
             <option value="">Seleccione un rol</option>
-            <option value="1">Administrador</option>
-            <option value="2">Colaborador</option>
-            <!-- Puedes añadir más roles aquí -->
+            <option value="Admin">Administrador</option>
+            <option value="Colab">Colaborador</option>
+            <option value="Vendedor">Vendedor (sin existencias ni catálogos)</option>
         </select>
     </div>
     <button type="submit" class="btn btn-primary">Crear Usuario</button>
@@ -69,7 +69,7 @@
                 var usuarioData = {
                     NombreUsuario: nombreUsuario,
                     Password: password,
-                    RolId: parseInt(rolId, 10)
+                    NombreRol: rolId
                 };
 
                 fetchWithToken('/api/Usuarios/Crear', {

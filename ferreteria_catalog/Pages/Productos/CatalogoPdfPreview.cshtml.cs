@@ -70,15 +70,15 @@ namespace ferreteria_catalog.Pages.Productos
             {
                 "chulin" => new SucursalCatalogoConfig(
                     "chulin",
-                    "Ferreteria Chulin",
+                    "Ferretería Chulín",
                     "Ferreteria chulin logo.jpg",
                     "Ferreteria chulin encabezado.jpg",
                     "PORTADA CHULIN 02.jpg.jpeg",
-                    "Herramientas manuales, inalambricas y electricas.",
-                    "Accesorios para banos, cocinas y mucho mas."),
+                    "Herramientas manuales, inalámbricas y eléctricas.",
+                    "Accesorios para baños, cocinas y mucho más."),
                 "cardoza" => new SucursalCatalogoConfig(
                     "cardoza",
-                    "Ferreteria Ruiz Cardoza",
+                    "Ferretería Ruiz Cardoza",
                     "Ferreteria ruiz cardoza logo.jpg",
                     "Ferreteria ruiz cardoza pie de pagina.jpg",
                     "PORTADA FERRETERUA RUZ CARDOZA.jpg.jpeg",

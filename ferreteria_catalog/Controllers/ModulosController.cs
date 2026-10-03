@@ -18,13 +18,14 @@ namespace ferreteria_catalog.Controllers
             _logger = logger;
         }
 
-        [Authorize(Roles = "Admin,Colab")]
+        [Authorize(Roles = "Admin,Colab,Vendedor")]
         [HttpGet("GetModulosByRol")]
-        public async Task<IActionResult> GetModulosByRol([FromQuery] string username)
+        public async Task<IActionResult> GetModulosByRol()
         {
+            var username = User.Identity?.Name;
             if (string.IsNullOrEmpty(username))
             {
-                return BadRequest("El nombre de usuario es requerido.");
+                return Unauthorized();
             }
 
             var modulos = await _moduloService.GetModulosByRol(username);

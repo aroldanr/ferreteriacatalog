@@ -258,27 +258,38 @@
     .catalog-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 12px;
-        padding: 12px 16px 0;
+        gap: 0;
+        padding: 0 16px;
     }
 
     .product-card {
-        min-height: 230px;
-        border: 1px solid rgba(45, 123, 122, 0.12);
-        border-radius: 14px;
-        padding: 10px 10px 12px;
+        box-sizing: border-box;
+        min-height: 330px;
+        border: 0;
+        border-right: 1px solid #e7e7e7;
+        border-bottom: 1px solid #e7e7e7;
+        border-radius: 0;
+        padding: 10px 12px 12px;
         background: #fff;
         break-inside: avoid;
         page-break-inside: avoid;
+    }
+
+    .product-card:nth-child(3n) {
+        border-right: 0;
+    }
+
+    .product-card:nth-last-child(-n+3) {
+        border-bottom: 0;
     }
 
     .product-image {
         display: flex;
         align-items: center;
         justify-content: center;
-        height: 162px;
+        height: 158px;
         margin-bottom: 8px;
-        background: linear-gradient(180deg, #f4fbfb, #ffffff);
+        background: #fff;
     }
 
     .product-image img {
@@ -288,7 +299,7 @@
     }
 
     .product-title {
-        min-height: 46px;
+        min-height: 48px;
         font-size: 0.82rem;
         font-weight: 700;
         line-height: 1.24;
@@ -355,14 +366,7 @@
     }
 
     .page-header {
-        grid-template-columns: 1fr 1fr 1fr;
-    }
-
-    .page-header .header-name {
-        text-align: center;
-        font-size: 0.88rem;
-        font-weight: 900;
-        white-space: nowrap;
+        grid-template-columns: 1fr 1fr;
     }
 
     .cover-kicker,
@@ -442,7 +446,7 @@
 
 <div class="catalog-preview">
     <section class="catalog-page">
-        <img class="full-page-cover" src="@Model.PortadaSrc" alt="Portada del catalogo de Ferreteria Ruiz Cardoza" />
+        <img class="full-page-cover" src="@Model.PortadaSrc" alt="Portada del catálogo de Ferretería Ruiz Cardoza" />
     </section>
 
     @if (Model.Productos.Any())
@@ -464,8 +468,7 @@
             };
             <section class="catalog-page catalog-shell">
                 <div class="page-header">
-                    <div class="header-title">Ferreteria Ruiz Cardoza</div>
-                    <div class="header-name">FERRETERIA RUIZ CARDOZA</div>
+                    <div class="header-title">FERRETERÍA RUIZ CARDOZA</div>
                     <div class="header-brand">@tituloMarca</div>
                 </div>
 
@@ -479,14 +482,14 @@
                                      onerror="this.onerror=null;this.src='/images/folder.png';" />
                             </div>
                             <div class="product-title">@producto.Descripcion</div>
-                            <div class="product-code">Codigo: @producto.Codigo</div>
+                            <div class="product-code">Código: @producto.Codigo</div>
                         </article>
                     }
                 </section>
 
                 <div class="page-footer">
-                    <img class="footer-logo" src="@Model.LogoSecundarioSrc" alt="Ferreteria Ruiz Cardoza" />
-                    <div class="footer-copy">FERRETERIA RUIZ CARDOZA</div>
+                    <img class="footer-logo" src="@Model.LogoSecundarioSrc" alt="Ferretería Ruiz Cardoza" />
+                    <div class="footer-copy">TODO EN ARTÍCULOS FERRETEROS</div>
                     <div class="footer-page-box">@paginaActual</div>
                     <div class="footer-slogan">@Model.SloganSecundario</div>
                 </div>
@@ -497,19 +500,18 @@
     {
         <section class="catalog-page catalog-shell">
             <div class="page-header">
-                <div class="header-title">Ferreteria Ruiz Cardoza</div>
-                <div class="header-name">FERRETERIA RUIZ CARDOZA</div>
+                <div class="header-title">FERRETERÍA RUIZ CARDOZA</div>
                 <div class="header-brand">Sin resultados</div>
             </div>
 
             <section class="empty-state">
                 <h2 class="h4 mb-3">No hay productos para este filtro</h2>
-                <p class="mb-0">Ajuste el nombre o la opcion de existencia para generar el catalogo.</p>
+                <p class="mb-0">Ajuste el nombre o la opción de existencia para generar el catálogo.</p>
             </section>
 
             <div class="page-footer">
-                <img class="footer-logo" src="@Model.LogoSecundarioSrc" alt="Ferreteria Ruiz Cardoza" />
-                <div class="footer-copy">FERRETERIA RUIZ CARDOZA</div>
+                <img class="footer-logo" src="@Model.LogoSecundarioSrc" alt="Ferretería Ruiz Cardoza" />
+                <div class="footer-copy">TODO EN ARTÍCULOS FERRETEROS</div>
                 <div class="footer-page-box">2</div>
                 <div class="footer-slogan">@Model.SloganSecundario</div>
             </div>

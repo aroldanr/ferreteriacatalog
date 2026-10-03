@@ -5,5 +5,6 @@
         public string NombreUsuario { get; set; }
         public string Password { get; set; }
         public int RolId { get; set; }
+        public string? NombreRol { get; set; }
     }
 }

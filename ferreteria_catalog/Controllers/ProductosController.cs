@@ -1,5 +1,6 @@
 ﻿using ferreteria_catalog.Data;
 using ferreteria_catalog.Dtos;
+using ferreteria_catalog.Models;
 using ferreteria_catalog.Models.CustomEntities;
 using ferreteria_catalog.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -28,7 +29,7 @@ namespace ferreteria_catalog.Controllers
             _context = context;
         }
 
-        [Authorize(Roles = "Admin,Colab")]
+        [Authorize(Roles = RolesSistema.ConsultaProductos)]
         [HttpGet("codigo/{codigo}")]
         public async Task<IActionResult> GetProductoByCodigo(string codigo)
         {
@@ -37,16 +38,20 @@ namespace ferreteria_catalog.Controllers
             {
                 return NotFound();
             }
+            OcultarExistenciaSiNoEstaAutorizado(producto);
             return Ok(producto);
         }
 
+        [Authorize(Roles = RolesSistema.ConsultaProductos)]
         [HttpGet]
         public async Task<IActionResult> GetAllProductos()
         {
             var productos = await _productoService.ObtenerTodosProductosAsync();
+            OcultarExistenciaSiNoEstaAutorizado(productos);
             return Ok(productos);
         }
 
+        [Authorize(Roles = RolesSistema.Admin)]
         [HttpPost("{id}/agregar-stock/{cantidad}")]
         public async Task<IActionResult> AgregarStock(int id, int cantidad)
         {
@@ -54,7 +59,7 @@ namespace ferreteria_catalog.Controllers
             return NoContent();
         }
 
-        [Authorize(Roles = "Admin,Colab")]
+        [Authorize(Roles = RolesSistema.ConsultaProductos)]
         [HttpGet("buscar")]
         public async Task<ActionResult<PaginacionResponse<ProductoDTO>>> BuscarProductos([FromQuery] string termino, int pagina = 1, int cantidadPorPagina = 10)
         {
@@ -74,10 +79,11 @@ namespace ferreteria_catalog.Controllers
                 TotalPaginas = totalPaginas
             };
 
+            OcultarExistenciaSiNoEstaAutorizado(response.Items);
             return Ok(response);
         }
 
-        [Authorize(Roles = "Admin,Colab")]
+        [Authorize(Roles = RolesSistema.ConsultaProductos)]
         [HttpGet("paginacion")]
         public async Task<ActionResult<PaginacionResponse<ProductoDTO>>> GetProductosPaginados([FromQuery] int pagina = 1, int cantidadPorPagina = 10)
         {
@@ -92,9 +98,11 @@ namespace ferreteria_catalog.Controllers
                 TotalPaginas = totalPaginas
             };
 
+            OcultarExistenciaSiNoEstaAutorizado(response.Items);
             return Ok(response);
         }
 
+        [Authorize(Roles = RolesSistema.ConsultaProductos)]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetProductoById(int id)
         {
@@ -103,6 +111,7 @@ namespace ferreteria_catalog.Controllers
             {
                 return NotFound();
             }
+            OcultarExistenciaSiNoEstaAutorizado([producto]);
             return Ok(producto);
         }
 
@@ -259,6 +268,7 @@ namespace ferreteria_catalog.Controllers
             return Ok(new { mensaje = "Imágenes subidas correctamente." });
         }
 
+        [Authorize(Roles = RolesSistema.Admin)]
         [HttpPost("ProcesarImagenes")]
         public async Task<IActionResult> ProcesarImagenes()
         {
@@ -307,6 +317,19 @@ namespace ferreteria_catalog.Controllers
                 // Manejo de errores
                 Console.WriteLine("Error al procesar imágenes: " + ex.Message);
                 return StatusCode(500, new { mensaje = "Error durante el procesamiento", detalle = ex.Message });
+            }
+        }
+
+        private void OcultarExistenciaSiNoEstaAutorizado(IEnumerable<ProductoDTO>? productos)
+        {
+            if (productos == null || User.IsInRole(RolesSistema.Admin) || User.IsInRole(RolesSistema.Colab))
+            {
+                return;
+            }
+
+            foreach (var producto in productos)
+            {
+                producto.Existencia = null;
             }
         }
     }

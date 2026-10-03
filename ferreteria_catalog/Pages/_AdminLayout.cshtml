@@ -107,10 +107,8 @@
                 $('#navbarNav').collapse('toggle');
             });
 
-            var username = localStorage.getItem('username');
-
             $.ajax({
-                url: '/api/Modulos/GetModulosByRol?username=' + encodeURIComponent(username),
+                url: '/api/Modulos/GetModulosByRol',
                 type: 'GET',
                 headers: {
                     'Authorization': 'Bearer ' + localStorage.getItem('token')

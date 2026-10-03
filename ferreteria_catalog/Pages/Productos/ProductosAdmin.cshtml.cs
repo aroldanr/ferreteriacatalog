@@ -8,6 +8,7 @@ using ferreteria_catalog.Models.CustomEntities;
 
 namespace ferreteria_catalog.Pages.Productos
 {
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = RolesSistema.ConsultaProductos)]
     public class ProductosAdminModel : PageModel
     {
         private readonly IProductoService _productoService;
