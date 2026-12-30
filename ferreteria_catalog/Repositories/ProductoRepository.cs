@@ -3,6 +3,7 @@ using ferreteria_catalog.Data;
 using ferreteria_catalog.Models;
 using ferreteria_catalog.Models.CustomEntities;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 
 namespace ferreteria_catalog.Repositories
@@ -74,20 +75,24 @@ namespace ferreteria_catalog.Repositories
 
         public async Task<IEnumerable<ProductoDTO>> ObtenerProductosCatalogoAsync(string? termino, bool soloConExistencia)
         {
+            IQueryable<Producto> productos = _context.Producto.AsNoTracking();
+            var terminos = (termino ?? string.Empty)
+                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            if (terminos.Length > 0)
+            {
+                productos = productos.Where(CrearFiltroCatalogo(terminos));
+            }
+
             var query =
-                from p in _context.Producto.AsNoTracking()
+                from p in productos
                 join m in _context.Marca.AsNoTracking() on p.MarcaId equals m.MarcaId into marcaJoin
                 from m in marcaJoin.DefaultIfEmpty()
                 join e in _context.Existencia.AsNoTracking() on p.ProductoId equals e.ProductoId into existenciaJoin
                 from e in existenciaJoin.DefaultIfEmpty()
                 select new { p, m, e };
-
-            if (!string.IsNullOrWhiteSpace(termino))
-            {
-                var terminoBusqueda = termino.Trim();
-                query = query.Where(x => x.p.Descripcion != null &&
-                    EF.Functions.Like(x.p.Descripcion, $"%{terminoBusqueda}%"));
-            }
 
             if (soloConExistencia)
             {
@@ -110,6 +115,41 @@ namespace ferreteria_catalog.Repositories
                     MarcaId = x.p.MarcaId
                 })
                 .ToListAsync();
+        }
+
+        private static Expression<Func<Producto, bool>> CrearFiltroCatalogo(IEnumerable<string> terminos)
+        {
+            var parametro = Expression.Parameter(typeof(Producto), "producto");
+            Expression? cuerpo = null;
+
+            foreach (var termino in terminos)
+            {
+                var patron = $"%{termino}%";
+                Expression<Func<Producto, bool>> coincidencia = producto =>
+                    producto.Descripcion != null && EF.Functions.Like(producto.Descripcion, patron);
+                var expresion = new ReemplazarParametro(coincidencia.Parameters[0], parametro)
+                    .Visit(coincidencia.Body)!;
+                cuerpo = cuerpo == null ? expresion : Expression.OrElse(cuerpo, expresion);
+            }
+
+            return Expression.Lambda<Func<Producto, bool>>(cuerpo ?? Expression.Constant(true), parametro);
+        }
+
+        private sealed class ReemplazarParametro : ExpressionVisitor
+        {
+            private readonly ParameterExpression _original;
+            private readonly ParameterExpression _nuevo;
+
+            public ReemplazarParametro(ParameterExpression original, ParameterExpression nuevo)
+            {
+                _original = original;
+                _nuevo = nuevo;
+            }
+
+            protected override Expression VisitParameter(ParameterExpression node)
+            {
+                return node == _original ? _nuevo : base.VisitParameter(node);
+            }
         }
 
 

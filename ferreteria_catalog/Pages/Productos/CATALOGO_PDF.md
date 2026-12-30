@@ -8,7 +8,7 @@ Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de producto
 2. El boton `Catalogo PDF` abre `Pages/Productos/CatalogoPdf.cshtml`.
 3. En esa vista se selecciona:
    - sucursal (`chulin` o `cardoza`)
-   - filtro por nombre (`LIKE` sobre `Descripcion`)
+   - filtro por uno o varios nombres separados por coma (`LIKE` sobre `Descripcion`, combinados con `OR`)
    - si se incluyen todos los productos o solo los que tienen existencia
 4. El formulario abre `Pages/Productos/CatalogoPdfPreview.cshtml` en una nueva pestana.
 5. El usuario puede iniciar la descarga desde el formulario o desde la vista previa. La pagina de descarga muestra el estado del trabajo y ofrece el archivo cuando termina.
@@ -72,7 +72,7 @@ Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de producto
 
 ## Consulta de datos
 `ProductoRepository.ObtenerProductosCatalogoAsync(string? termino, bool soloConExistencia)`:
-- aplica `LIKE` sobre `Producto.Descripcion`
+- separa términos por coma, elimina espacios exteriores y entradas vacías, y aplica `LIKE` sobre `Producto.Descripcion` con coincidencia de cualquiera de los términos
 - si `soloConExistencia` es `true`, filtra `Stock > 0`
 - proyecta a `ProductoDTO`
 - ordena por marca para que el render por paginas agrupe correctamente
