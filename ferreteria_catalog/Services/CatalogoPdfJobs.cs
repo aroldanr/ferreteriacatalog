@@ -7,6 +7,8 @@ namespace ferreteria_catalog.Services;
 public sealed class CatalogoPdfJobs
 {
     private readonly ConcurrentDictionary<Guid, Trabajo> _trabajos = new();
+    private readonly SemaphoreSlim _generacion = new(1, 1);
+    private readonly object _inicio = new();
     private readonly IServiceScopeFactory _scopes;
     private readonly IWebHostEnvironment _environment;
     private readonly ILogger<CatalogoPdfJobs> _logger;
@@ -21,12 +23,29 @@ public sealed class CatalogoPdfJobs
     public Guid Iniciar(string usuario, string sucursal, string? termino, bool soloConExistencia)
     {
         LimpiarAnteriores();
-        var trabajo = new Trabajo(usuario, sucursal);
-        var id = Guid.NewGuid();
-        _trabajos[id] = trabajo;
+        termino = termino?.Trim();
+        Trabajo trabajo;
+        Guid id;
+        lock (_inicio)
+        {
+            foreach (var (existenteId, existente) in _trabajos)
+            {
+                if (existente.Usuario == usuario && existente.Sucursal == sucursal &&
+                    existente.Termino == termino && existente.SoloConExistencia == soloConExistencia &&
+                    existente.Estado == "preparando")
+                {
+                    return existenteId;
+                }
+            }
+
+            trabajo = new Trabajo(usuario, sucursal, termino, soloConExistencia);
+            id = Guid.NewGuid();
+            _trabajos[id] = trabajo;
+        }
         _ = Task.Run(async () =>
         {
             var carpetaTemporal = Path.Combine(Path.GetTempPath(), $"catalogo-partes-{id:N}");
+            await _generacion.WaitAsync();
             try
             {
                 using var scope = _scopes.CreateScope();
@@ -78,6 +97,7 @@ public sealed class CatalogoPdfJobs
             }
             finally
             {
+                _generacion.Release();
                 try
                 {
                     if (Directory.Exists(carpetaTemporal)) Directory.Delete(carpetaTemporal, recursive: true);
@@ -119,14 +139,18 @@ public sealed class CatalogoPdfJobs
 
     public sealed class Trabajo
     {
-        public Trabajo(string usuario, string sucursal)
+        public Trabajo(string usuario, string sucursal, string? termino, bool soloConExistencia)
         {
             Usuario = usuario;
             Sucursal = sucursal;
+            Termino = termino;
+            SoloConExistencia = soloConExistencia;
         }
 
         public string Usuario { get; }
         public string Sucursal { get; }
+        public string? Termino { get; }
+        public bool SoloConExistencia { get; }
         public DateTime Creado { get; } = DateTime.UtcNow;
         public volatile string Estado = "preparando";
         public string? Ruta;

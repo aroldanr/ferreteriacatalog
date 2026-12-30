@@ -280,6 +280,66 @@ namespace ferreteria_catalog.Repositories
             return response;
         }
 
+        public async Task<IReadOnlyList<Marca>> ObtenerMarcasConProductosAsync()
+        {
+            return await _context.Marca.AsNoTracking()
+                .Where(marca => _context.Producto.Any(producto => producto.MarcaId == marca.MarcaId))
+                .OrderBy(marca => marca.NombreMarca)
+                .ToListAsync();
+        }
+
+        public async Task<Response<IEnumerable<ProductoDTO>>> FiltrarProductosAsync(
+            string? termino, int[] marcas, string existencia, int pagina, int cantidadPorPagina)
+        {
+            var query = from producto in _context.Producto.AsNoTracking()
+                        join marca in _context.Marca.AsNoTracking() on producto.MarcaId equals marca.MarcaId into marcasJoin
+                        from marca in marcasJoin.DefaultIfEmpty()
+                        join stock in _context.Existencia.AsNoTracking() on producto.ProductoId equals stock.ProductoId into existenciasJoin
+                        from stock in existenciasJoin.DefaultIfEmpty()
+                        select new { producto, marca, stock };
+
+            foreach (var palabra in (termino ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var busqueda = palabra.ToLower();
+                query = query.Where(item =>
+                    (item.producto.Descripcion != null && item.producto.Descripcion.ToLower().Contains(busqueda)) ||
+                    (item.producto.Codigo != null && item.producto.Codigo.ToLower().Contains(busqueda)) ||
+                    (item.marca != null && item.marca.NombreMarca.ToLower().Contains(busqueda)));
+            }
+
+            if (marcas.Length > 0)
+            {
+                query = query.Where(item => item.producto.MarcaId.HasValue && marcas.Contains(item.producto.MarcaId.Value));
+            }
+
+            query = existencia switch
+            {
+                "sin" => query.Where(item => item.stock == null || item.stock.Stock <= 0),
+                "todos" => query,
+                _ => query.Where(item => item.stock != null && item.stock.Stock > 0)
+            };
+
+            var total = await query.CountAsync();
+            var productos = await query
+                .OrderByDescending(item => item.producto.ImagenURL != null)
+                .ThenBy(item => item.producto.ProductoId)
+                .Skip((pagina - 1) * cantidadPorPagina)
+                .Take(cantidadPorPagina)
+                .Select(item => new ProductoDTO
+                {
+                    ProductoId = item.producto.ProductoId,
+                    Codigo = item.producto.Codigo ?? "N/A",
+                    Descripcion = item.producto.Descripcion ?? "Descripción no disponible",
+                    Marca = item.marca != null ? item.marca.NombreMarca : "Sin marca",
+                    MarcaId = item.producto.MarcaId,
+                    ImagenURL = item.producto.ImagenURL ?? string.Empty,
+                    Existencia = item.stock != null ? item.stock.Stock : 0
+                })
+                .ToListAsync();
+
+            return new Response<IEnumerable<ProductoDTO>> { Data = productos, TotalCount = total };
+        }
+
         public async Task<ProductoDTO> GetProductoByIdAsync(int id)
         {
             var query = from p in _context.Producto.AsNoTracking()

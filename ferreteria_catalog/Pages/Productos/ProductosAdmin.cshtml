@@ -52,23 +52,176 @@
         max-width: 100%;
     }
 
+    .filtros-productos {
+        background: #f7f9f8;
+        border: 1px solid #e1e8e3;
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 24px;
+    }
+
+    .filtro-marcas {
+        position: relative;
+    }
+
+    .filtro-marcas summary {
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .filtro-marcas summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .marcas-panel {
+        position: absolute;
+        z-index: 10;
+        top: calc(100% + 4px);
+        left: 0;
+        width: min(340px, 90vw);
+        padding: 12px;
+        background: #fff;
+        border: 1px solid #ced4da;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+    }
+
+    .marcas-lista {
+        max-height: 230px;
+        overflow-y: auto;
+    }
+
+    .marcas-lista label[hidden] {
+        display: none !important;
+    }
+
+    .producto-codigo {
+        color: #617181;
+        font-size: .9rem;
+    }
+
+    .producto-stock {
+        align-self: flex-start;
+        margin: 8px 0;
+    }
+
+    .card-custom a:focus-visible {
+        outline: 3px solid #198754;
+        outline-offset: 3px;
+    }
+
+    .imagen-vacia {
+        display: grid;
+        place-items: center;
+        background: #f3f5f4;
+        color: #64746d;
+        text-align: center;
+    }
+
+    .imagen-vacia[hidden] {
+        display: none;
+    }
+
+    #ampliarImagen[hidden] {
+        display: none;
+    }
+
+    .imagen-vacia-tarjeta {
+        height: 150px;
+    }
+
+    .vista-producto-imagen {
+        min-height: 320px;
+        background: #f8faf9;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+    }
+
+    .vista-producto-imagen img {
+        width: 100%;
+        max-height: 450px;
+        object-fit: contain;
+        cursor: zoom-in;
+    }
+
+    .vista-producto-imagen .imagen-vacia {
+        width: 100%;
+        min-height: 320px;
+    }
+
+    #visorImagen {
+        position: fixed;
+        inset: 0;
+        z-index: 1060;
+        padding: 16px;
+        background: rgba(0, 0, 0, .94);
+    }
+
+    #visorImagen[hidden] {
+        display: none;
+    }
+
+    #visorImagen img {
+        display: block;
+        max-width: 100%;
+        max-height: calc(100dvh - 80px);
+        margin: auto;
+        object-fit: contain;
+    }
+
+    @@media (max-width: 575.98px) {
+        .vista-producto-imagen { min-height: 240px; }
+        .vista-producto-imagen .imagen-vacia { min-height: 240px; }
+        #vistaProducto .modal-dialog { margin: 0; }
+        #vistaProducto .modal-content { min-height: 100dvh; border-radius: 0; }
+    }
+
 
 </style>
 
 <h1>Productos</h1>
 
 <div id="catalogoPdfContainer" class="d-flex justify-content-end mb-3" style="display:none !important;">
-    <a href="/Productos/CatalogoPdf" class="btn btn-success">Catalogo PDF</a>
+    <a href="/Productos/CatalogoPdf" class="btn btn-success">Catálogo PDF</a>
 </div>
 
-<form id="buscarForm" class="m-5">
-    <div class="form-row m-5">
-        <div class="input-group mb-1">
-            <input type="text" id="termino" name="Termino" class="form-control" placeholder="Buscar producto" aria-label="Buscar producto" aria-describedby="button-addon2">
-            <button type="button" class="btn btn-outline-primary" id="button-addon2">Buscar</button>
+<form id="buscarForm" class="filtros-productos">
+    <div class="row g-3 align-items-end">
+        <div class="col-12 col-lg-5">
+            <label class="form-label" for="termino">Buscar producto</label>
+            <input type="search" id="termino" name="Termino" class="form-control" placeholder="Nombre, código o marca">
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <label class="form-label" id="marcasLabel">Marca</label>
+            <details class="filtro-marcas" id="filtroMarcas">
+                <summary class="form-control" aria-labelledby="marcasLabel marcasResumen" id="marcasResumen">Todas las marcas ▾</summary>
+                <div class="marcas-panel">
+                    <label class="visually-hidden" for="buscarMarca">Buscar marca</label>
+                    <input type="search" id="buscarMarca" class="form-control mb-2" placeholder="Buscar marca">
+                    <div id="marcasLista" class="marcas-lista">Cargando marcas…</div>
+                    <p id="marcasSinResultados" class="text-muted small mb-0" hidden>No hay marcas que coincidan.</p>
+                </div>
+            </details>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2" id="existenciaFiltro">
+            <label class="form-label" for="existencia">Existencia</label>
+            <select class="form-select" id="existencia">
+                <option value="con">Con existencia</option>
+                <option value="sin">Sin existencia</option>
+                <option value="todos">Todos</option>
+            </select>
+        </div>
+        <div class="col-12 col-lg-2 d-flex gap-2">
+            <button type="submit" class="btn btn-success flex-grow-1">Buscar</button>
+            <button type="button" class="btn btn-outline-secondary" id="limpiarFiltros">Limpiar</button>
         </div>
     </div>
 </form>
+
+<div id="filtrosAplicados" class="d-flex flex-wrap gap-2 mb-3" aria-live="polite"></div>
+<p id="estadoProductos" class="text-muted" role="status" aria-live="polite"></p>
 
 <div class="row" id="productosContainer"></div>
 
@@ -83,14 +236,128 @@
     </ul>
 </nav>
 
+<div class="modal fade" id="vistaProducto" tabindex="-1" aria-labelledby="vistaProductoTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <span class="text-muted small">Vista rápida del producto</span>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body pt-2">
+                <div class="row g-4 align-items-center">
+                    <div class="col-12 col-md-6">
+                        <div class="vista-producto-imagen">
+                            <img id="vistaProductoImagen" alt="" hidden>
+                            <div id="vistaProductoSinImagen" class="imagen-vacia">Imagen no disponible</div>
+                        </div>
+                        <button type="button" id="ampliarImagen" class="btn btn-outline-secondary w-100 mt-2" hidden>Ampliar imagen</button>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <p id="vistaProductoMarca" class="text-uppercase text-muted fw-semibold mb-2"></p>
+                        <h2 id="vistaProductoTitulo" class="h3 mb-3"></h2>
+                        <p class="mb-2"><strong>Código:</strong> <span id="vistaProductoCodigo"></span></p>
+                        <p id="vistaProductoExistencia" class="mb-3"></p>
+                        <a id="vistaProductoEnlace" class="btn btn-outline-success" href="#">Abrir ficha del producto</a>
+                    </div>
+                </div>
+            </div>
+            <div id="visorImagen" hidden>
+                <div class="d-flex justify-content-end mb-2">
+                    <button type="button" id="cerrarImagen" class="btn btn-light" aria-label="Cerrar imagen ampliada">Cerrar</button>
+                </div>
+                <img id="imagenAmpliada" alt="">
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script type="text/javascript">
         $(document).ready(function () {
             var pagina = 1;
             var cantidadPorPagina = 10;
             var totalPaginas = 0;
             var token = localStorage.getItem('token');
+            var marcas = [];
+            var filtrosAplicados = { termino: '', marcas: [], existencia: 'con' };
+            var solicitudActual = null;
+            var productosActuales = new Map();
+            var modalProducto = new bootstrap.Modal(document.getElementById('vistaProducto'));
+            var puedeVerExistencia = false;
+            var activadorModal = null;
+
+            function escaparHtml(valor) {
+                return $('<div>').text(valor == null ? '' : String(valor)).html();
+            }
+
+            function leerEstadoUrl() {
+                var parametros = new URLSearchParams(window.location.search);
+                var numeroPagina = Number(parametros.get('pagina'));
+                var marcasSeleccionadas = parametros.getAll('marca').map(Number)
+                    .filter(function (id) { return Number.isSafeInteger(id) && id > 0; });
+                pagina = Number.isSafeInteger(numeroPagina) && numeroPagina > 0 ? numeroPagina : 1;
+                filtrosAplicados = {
+                    termino: (parametros.get('termino') || '').trim(),
+                    marcas: [...new Set(marcasSeleccionadas)],
+                    existencia: puedeVerExistencia && ['con', 'sin', 'todos'].includes(parametros.get('existencia'))
+                        ? parametros.get('existencia') : 'con'
+                };
+                $('#termino').val(filtrosAplicados.termino);
+                $('#existencia').val(filtrosAplicados.existencia);
+                $('#marcasLista input').each(function () {
+                    this.checked = filtrosAplicados.marcas.includes(Number(this.value));
+                });
+                actualizarResumenMarcas();
+                mostrarFiltrosAplicados();
+            }
+
+            function guardarEstadoUrl(metodo) {
+                var url = new URL(window.location.href);
+                ['termino', 'marca', 'existencia', 'pagina'].forEach(function (clave) { url.searchParams.delete(clave); });
+                if (filtrosAplicados.termino) url.searchParams.set('termino', filtrosAplicados.termino);
+                filtrosAplicados.marcas.forEach(function (id) { url.searchParams.append('marca', id); });
+                if (filtrosAplicados.existencia !== 'con') url.searchParams.set('existencia', filtrosAplicados.existencia);
+                if (pagina > 1) url.searchParams.set('pagina', pagina);
+                history[metodo]({}, '', url.pathname + url.search);
+            }
+
+            function enlaceDetalle(id) {
+                return '/Productos/ProductoDetallesAdmin/' + id + '?volver=' +
+                    encodeURIComponent(window.location.pathname + window.location.search);
+            }
+
+            function mostrarProducto(producto) {
+                $('#vistaProductoMarca').text(producto.marca || 'Sin marca');
+                $('#vistaProductoTitulo').text(producto.descripcion);
+                $('#vistaProductoCodigo').text(producto.codigo);
+                $('#vistaProductoEnlace').attr('href', enlaceDetalle(producto.productoId));
+                var existencia = $('#vistaProductoExistencia');
+                if (producto.existencia == null) {
+                    existencia.prop('hidden', true);
+                } else {
+                    existencia.prop('hidden', false).empty();
+                    $('<span class="badge fs-6"></span>')
+                        .addClass(producto.existencia > 0 ? 'bg-success' : 'bg-secondary')
+                        .text(producto.existencia > 0 ? 'Disponible: ' + producto.existencia : 'Sin existencia')
+                        .appendTo(existencia);
+                }
+
+                var imagen = '/images/' + encodeURIComponent(producto.codigo) + '.jpg';
+                var elementoImagen = $('#vistaProductoImagen');
+                elementoImagen.off('load error').prop('hidden', true).attr('alt', producto.descripcion);
+                $('#vistaProductoSinImagen').prop('hidden', false);
+                $('#ampliarImagen').prop('hidden', true);
+                elementoImagen.on('load', function () {
+                    $(this).prop('hidden', false);
+                    $('#vistaProductoSinImagen').prop('hidden', true);
+                    $('#ampliarImagen').prop('hidden', false);
+                }).on('error', function () {
+                    $(this).prop('hidden', true);
+                    $('#vistaProductoSinImagen').prop('hidden', false);
+                    $('#ampliarImagen').prop('hidden', true);
+                }).attr('src', imagen);
+                modalProducto.show();
+            }
 
             function obtenerRolDesdeToken(jwt) {
                 if (!jwt) {
@@ -122,44 +389,125 @@
                 }
             }
 
-            function cargarProductos(termino) {
-                var url = termino ? '/api/Productos/buscar' : '/api/Productos/paginacion';
+            function actualizarResumenMarcas() {
+                var total = $('#marcasLista input:checked').length;
+                $('#marcasResumen').text(total ? total + (total === 1 ? ' marca seleccionada ▾' : ' marcas seleccionadas ▾') : 'Todas las marcas ▾');
+            }
 
+            function normalizarTexto(valor) {
+                return valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+            }
+
+            function filtrarMarcas() {
+                var texto = normalizarTexto($('#buscarMarca').val().trim());
+                var visibles = 0;
+                $('#marcasLista label').each(function () {
+                    this.hidden = !normalizarTexto($(this).text()).includes(texto);
+                    if (!this.hidden) visibles++;
+                });
+                $('#marcasSinResultados').prop('hidden', visibles > 0 || !marcas.length);
+            }
+
+            function cargarMarcas() {
                 $.ajax({
-                    url: url,
+                    url: '/api/Productos/marcas-filtro',
                     type: 'GET',
-                    data: { termino: termino, pagina: pagina, cantidadPorPagina: cantidadPorPagina },
-                    headers: {
-                        'Authorization': 'Bearer ' + token  // Incluir el token en la cabecera de la solicitud
-                    },
+                    headers: { 'Authorization': 'Bearer ' + token },
                     success: function (response) {
-                        var productosContainer = $("#productosContainer");
-                        productosContainer.empty();
+                        marcas = response;
+                        var lista = $('#marcasLista').empty();
+                        response.forEach(function (marca) {
+                            var etiqueta = $('<label class="d-flex align-items-center gap-2 py-1"></label>');
+                            $('<input type="checkbox" class="form-check-input m-0">')
+                                .val(marca.marcaId).prop('checked', filtrosAplicados.marcas.includes(marca.marcaId)).appendTo(etiqueta);
+                            $('<span></span>').text(marca.nombreMarca).appendTo(etiqueta);
+                            lista.append(etiqueta);
+                        });
+                        if (!response.length) lista.text('No hay marcas disponibles.');
+                        filtrarMarcas();
+                        actualizarResumenMarcas();
+                        mostrarFiltrosAplicados();
+                    },
+                    error: function () { $('#marcasLista').text('No se pudieron cargar las marcas.'); }
+                });
+            }
+
+            function leerFiltros() {
+                return {
+                    termino: $('#termino').val().trim(),
+                    marcas: $('#marcasLista input:checked').map(function () { return Number(this.value); }).get(),
+                    existencia: $('#existencia').val()
+                };
+            }
+
+            function mostrarFiltrosAplicados() {
+                var contenedor = $('#filtrosAplicados').empty();
+                var nombres = marcas.filter(function (marca) { return filtrosAplicados.marcas.includes(marca.marcaId); })
+                    .map(function (marca) { return marca.nombreMarca; });
+                if (filtrosAplicados.termino) $('<span class="badge bg-light text-dark border p-2"></span>').text('Texto: ' + filtrosAplicados.termino).appendTo(contenedor);
+                nombres.forEach(function (nombre) { $('<span class="badge bg-light text-dark border p-2"></span>').text(nombre).appendTo(contenedor); });
+                if (filtrosAplicados.existencia !== 'con') {
+                    $('<span class="badge bg-light text-dark border p-2"></span>')
+                        .text(filtrosAplicados.existencia === 'sin' ? 'Sin existencia' : 'Todas las existencias').appendTo(contenedor);
+                }
+            }
+
+            function cargarProductos() {
+                if (solicitudActual) solicitudActual.abort();
+                $('#estadoProductos').text('Cargando productos…');
+                solicitudActual = $.ajax({
+                    url: '/api/Productos/filtrar',
+                    type: 'GET',
+                    traditional: true,
+                    data: {
+                        termino: filtrosAplicados.termino,
+                        marcas: filtrosAplicados.marcas,
+                        existencia: filtrosAplicados.existencia,
+                        pagina: pagina,
+                        cantidadPorPagina: cantidadPorPagina
+                    },
+                    headers: { 'Authorization': 'Bearer ' + token },
+                    success: function (response) {
+                        var contenedor = $('#productosContainer').empty();
+                        productosActuales.clear();
+                        if (response.totalPaginas > 0 && pagina > response.totalPaginas) {
+                            pagina = response.totalPaginas;
+                            guardarEstadoUrl('replaceState');
+                            setTimeout(cargarProductos, 0);
+                            return;
+                        }
                         response.items.forEach(function (item) {
-                            var productHtml = `
-                                    <div class="col-sm-6 col-md-4 col-lg-3 mb-4">
-                                        <div class="card card-custom shadow-sm">
-                                            <a href="/Productos/ProductoDetallesAdmin/${item.productoId}">
-                                                        <img src="/images/${item.codigo}.jpg" class="card-img-top card-img-custom" alt="${item.descripcion}" onerror="this.onerror=null; this.src='/images/folder.png';">
-                                                <div class="card-body card-body-custom">
-                                                    <h5 class="card-title">${item.descripcion}</h5>
-                                                            <p class="card-text">${item.codigo}</p>
-                                                    ${item.existencia != null ? `<p class="card-text"><strong>Existencia:</strong> ${item.existencia}</p>` : ''}
-                                                    <div class="d-flex justify-content-between align-items-center">
-                                                        <small class="text-muted">${item.marca}</small>
-                                                    </div>
-                                                </div>
-                                            </a>
-                                        </div>
-                                    </div>`;
-                            productosContainer.append(productHtml);
+                            productosActuales.set(item.productoId, item);
+                            var imagen = '/images/' + encodeURIComponent(item.codigo) + '.jpg';
+                            var existencia = item.existencia == null ? '' :
+                                `<span class="badge ${item.existencia > 0 ? 'bg-success' : 'bg-secondary'} producto-stock">${item.existencia > 0 ? 'Disponible: ' + item.existencia : 'Sin existencia'}</span>`;
+                            contenedor.append(`
+                                <div class="col-sm-6 col-md-4 col-lg-3 mb-4">
+                                    <div class="card card-custom shadow-sm">
+                                        <a class="producto-enlace" data-producto-id="${item.productoId}" href="${escaparHtml(enlaceDetalle(item.productoId))}" aria-label="Ver ${escaparHtml(item.descripcion)}">
+                                            <img src="${escaparHtml(imagen)}" class="card-img-top card-img-custom" alt="${escaparHtml(item.descripcion)}" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">
+                                            <div class="imagen-vacia imagen-vacia-tarjeta" hidden>Imagen no disponible</div>
+                                            <div class="card-body card-body-custom">
+                                                <h5 class="card-title">${escaparHtml(item.descripcion)}</h5>
+                                                <span class="producto-codigo">${escaparHtml(item.codigo)}</span>
+                                                ${existencia}
+                                                <small class="text-muted">${escaparHtml(item.marca)}</small>
+                                            </div>
+                                        </a>
+                                    </div>
+                                </div>`);
                         });
                         totalPaginas = response.totalPaginas;
+                        $('#estadoProductos').text(response.items.length ? '' : 'No hay productos para estos filtros.');
                         actualizarPaginacion();
                     },
-                    error: function (error) {
-                        console.error('Error al cargar productos:', error);
-                    }
+                    error: function (xhr, estado) {
+                        if (estado !== 'abort') {
+                            $('#productosContainer, #paginationContainer').empty();
+                            $('#estadoProductos').text('No se pudieron cargar los productos. Intente de nuevo.');
+                        }
+                    },
+                    complete: function () { solicitudActual = null; }
                 });
             }
 
@@ -205,7 +553,7 @@
                 }
 
                 paginationContainer.append(`
-                                            <li class="page-item ${pagina === totalPaginas ? 'disabled' : ''}">
+                                            <li class="page-item ${pagina >= totalPaginas ? 'disabled' : ''}">
                                                 <a class="page-link" href="#" id="nextPage">Siguiente</a>
                                             </li>
                                         `);
@@ -213,6 +561,7 @@
 
             $("#paginationContainer").on("click", ".page-link", function (e) {
                 e.preventDefault();
+                if ($(this).closest('.page-item').hasClass('disabled')) return;
                 var newPage = $(this).data("page");
                 if (newPage) {
                     pagina = newPage;
@@ -221,29 +570,96 @@
                 } else if ($(this).attr("id") === "nextPage") {
                     if (pagina < totalPaginas) pagina++;
                 }
-                cargarProductos($("#termino").val());
+                guardarEstadoUrl('pushState');
+                cargarProductos();
             });
 
-            $("#button-addon2").click(function () {
-                var termino = $("#termino").val();
-                pagina = 1; // Reset to first page on search
-                cargarProductos(termino);
+            $('#productosContainer').on('click', '.producto-enlace', function (event) {
+                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                var producto = productosActuales.get(Number($(this).data('producto-id')));
+                if (!producto) return;
+                event.preventDefault();
+                activadorModal = this;
+                mostrarProducto(producto);
             });
 
-                // Detectar la tecla Enter en el input en móviles y PC
-        $("#termino").on("keydown", function (event) {
-            if (event.key === "Enter" || event.keyCode === 13) {
-                event.preventDefault(); // Evita el comportamiento por defecto en formularios
-                var termino = $("#termino").val();
-                pagina = 1; // Reset to first page on search
-                cargarProductos(termino);
-                return false; // Asegura que el teclado no se cierre en móviles
+            $('#ampliarImagen').on('click', function () {
+                $('#imagenAmpliada').attr({
+                    src: $('#vistaProductoImagen').attr('src'),
+                    alt: $('#vistaProductoImagen').attr('alt')
+                });
+                $('#visorImagen').prop('hidden', false);
+                $('#cerrarImagen').trigger('focus');
+            });
+
+            $('#vistaProductoImagen').on('click', function () {
+                $('#ampliarImagen').trigger('click');
+            });
+
+            function cerrarImagen() {
+                $('#visorImagen').prop('hidden', true);
+                $('#imagenAmpliada').removeAttr('src');
+                $('#ampliarImagen').trigger('focus');
             }
-        });
 
-            // Load initial set of products
+            $('#cerrarImagen').on('click', cerrarImagen);
+            $('#visorImagen').on('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    event.stopPropagation();
+                    cerrarImagen();
+                }
+            });
+            $('#vistaProducto').on('hidden.bs.modal', function () {
+                $('#visorImagen').prop('hidden', true);
+                $('#imagenAmpliada').removeAttr('src');
+                if (activadorModal && activadorModal.isConnected) activadorModal.focus();
+            });
+
+            $('#buscarForm').on('submit', function (event) {
+                event.preventDefault();
+                filtrosAplicados = leerFiltros();
+                pagina = 1;
+                $('#filtroMarcas').prop('open', false);
+                guardarEstadoUrl('pushState');
+                mostrarFiltrosAplicados();
+                cargarProductos();
+            });
+
+            $('#limpiarFiltros').on('click', function () {
+                $('#termino, #buscarMarca').val('');
+                $('#existencia').val('con');
+                $('#marcasLista input').prop('checked', false);
+                filtrarMarcas();
+                $('#filtroMarcas').prop('open', false);
+                actualizarResumenMarcas();
+                $('#buscarForm').trigger('submit');
+            });
+
+            $('#marcasLista').on('change', 'input', actualizarResumenMarcas);
+            $('#buscarMarca').on('input', filtrarMarcas);
+            $(document).on('pointerdown', function (event) {
+                if (!event.target.closest('#filtroMarcas')) $('#filtroMarcas').prop('open', false);
+            });
+            $('#filtroMarcas').on('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    $(this).prop('open', false);
+                    $('#marcasResumen').trigger('focus');
+                }
+            });
+
+            window.addEventListener('popstate', function () {
+                modalProducto.hide();
+                leerEstadoUrl();
+                cargarProductos();
+            });
+
             actualizarVisibilidadCatalogo();
-            cargarProductos("");
+            var rol = obtenerRolDesdeToken(token);
+            puedeVerExistencia = rol === 'Admin' || rol === 'Colab';
+            if (!puedeVerExistencia) $('#existenciaFiltro').hide();
+            leerEstadoUrl();
+            cargarMarcas();
+            cargarProductos();
         });
     </script>
 }

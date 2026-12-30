@@ -103,6 +103,40 @@ namespace ferreteria_catalog.Controllers
         }
 
         [Authorize(Roles = RolesSistema.ConsultaProductos)]
+        [HttpGet("marcas-filtro")]
+        public async Task<IActionResult> ObtenerMarcasParaFiltro()
+        {
+            var marcas = await _productoService.ObtenerMarcasConProductosAsync();
+            return Ok(marcas.Select(marca => new { marca.MarcaId, marca.NombreMarca }));
+        }
+
+        [Authorize(Roles = RolesSistema.ConsultaProductos)]
+        [HttpGet("filtrar")]
+        public async Task<IActionResult> FiltrarProductos(
+            [FromQuery] string? termino, [FromQuery] int[]? marcas,
+            [FromQuery] string existencia = "con", int pagina = 1, int cantidadPorPagina = 10)
+        {
+            if (pagina < 1 || cantidadPorPagina < 1 || cantidadPorPagina > 50 ||
+                !new[] { "con", "sin", "todos" }.Contains(existencia))
+            {
+                return BadRequest("Los filtros de productos no son válidos.");
+            }
+
+            var puedeVerExistencia = User.IsInRole(RolesSistema.Admin) || User.IsInRole(RolesSistema.Colab);
+            var filtroExistencia = puedeVerExistencia ? existencia : "con";
+            var productos = await _productoService.FiltrarProductosAsync(
+                termino, marcas?.Distinct().ToArray() ?? [], filtroExistencia, pagina, cantidadPorPagina);
+
+            OcultarExistenciaSiNoEstaAutorizado(productos.Data);
+            return Ok(new PaginacionResponse<ProductoDTO>
+            {
+                Items = productos.Data,
+                PaginaActual = pagina,
+                TotalPaginas = (int)Math.Ceiling((double)productos.TotalCount / cantidadPorPagina)
+            });
+        }
+
+        [Authorize(Roles = RolesSistema.ConsultaProductos)]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetProductoById(int id)
         {

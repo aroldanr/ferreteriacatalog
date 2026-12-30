@@ -16,6 +16,8 @@ namespace ferreteria_catalog.Services
         Task<int> ObtenerTotalProductosAsync();
         Task<int> ObtenerTotalProductosPorTerminoAsync(string termino);
         Task<Response<IEnumerable<ProductoDTO>>> BuscarProductosPorTerminoYPaginacionAsync(string termino, int pagina, int cantidadPorPagina);
+        Task<IReadOnlyList<Marca>> ObtenerMarcasConProductosAsync();
+        Task<Response<IEnumerable<ProductoDTO>>> FiltrarProductosAsync(string? termino, int[] marcas, string existencia, int pagina, int cantidadPorPagina);
         Task<ProductoDTO> ObtenerProductoPorIdAsync(int id);
         Task ActualizarProductoAsync(ProductoDTO productoDto);
         Task ProcesarImagenes(List<string> imagenesNombre);

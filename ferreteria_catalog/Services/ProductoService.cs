@@ -70,6 +70,16 @@ namespace ferreteria_catalog.Services
             return await _productoRepository.BuscarProductosPorTerminoYPaginacionAsync(termino, pagina, cantidadPorPagina);
         }
 
+        public Task<IReadOnlyList<Marca>> ObtenerMarcasConProductosAsync()
+        {
+            return _productoRepository.ObtenerMarcasConProductosAsync();
+        }
+
+        public Task<Response<IEnumerable<ProductoDTO>>> FiltrarProductosAsync(string? termino, int[] marcas, string existencia, int pagina, int cantidadPorPagina)
+        {
+            return _productoRepository.FiltrarProductosAsync(termino, marcas, existencia, pagina, cantidadPorPagina);
+        }
+
         public async Task<ProductoDTO> ObtenerProductoPorIdAsync(int id)
         {
             var producto = await _productoRepository.GetProductoByIdAsync(id);

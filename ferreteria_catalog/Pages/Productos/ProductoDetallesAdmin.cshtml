@@ -1,57 +1,75 @@
 ﻿@page "/Productos/ProductoDetallesAdmin/{id}"
 @{
-    ViewData["Title"] = "Detalles del Producto";
+    ViewData["Title"] = "Detalles del producto";
     Layout = "_AdminLayout";
 }
 
-<div class="container mt-4">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/Productos/ProductosAdmin">Inicio</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Detalles del Producto</li>
-        </ol>
-    </nav>
-
-    <div class="row">
-        <div class="col-md-6">
-            <div class="product-image-container">
-                <img id="imagen" class="img-fluid product-image" alt="Imagen del producto" onerror="this.onerror=null; this.src='/images/folder.png';">
-            </div>
+<div class="container py-4">
+    <a id="volverProductos" href="/Productos/ProductosAdmin" class="btn btn-outline-secondary mb-4">← Volver a productos</a>
+    <div id="estadoDetalle" class="text-muted" role="status" aria-live="polite">Cargando producto…</div>
+    <div id="detalleProducto" class="detalle-producto row g-0" hidden>
+        <div class="col-12 col-md-6 detalle-imagen p-3">
+            <img id="imagen" alt="" hidden>
+            <div id="imagenVacia" class="detalle-imagen-vacia">Imagen no disponible</div>
         </div>
-        <div class="col-md-6">
-            <h1 id="nombreProducto"></h1>
-            <p><strong>Código:</strong> <span id="codigo"></span></p>
-            <p><strong>Marca:</strong> <span id="marca"></span></p>
-            <p id="existenciaContainer"><strong>Existencia:</strong> <span id="existencia"></span></p>
-            <p><strong>Descripción:</strong> <span id="descripcion"></span></p>
+        <div class="col-12 col-md-6 p-4 p-lg-5 d-flex flex-column justify-content-center">
+            <p id="marca" class="text-uppercase text-muted fw-semibold mb-2"></p>
+            <h1 id="nombreProducto" class="h2 mb-4"></h1>
+            <p class="mb-3"><strong>Código:</strong> <span id="codigo"></span></p>
+            <p id="existenciaContainer" class="mb-0"></p>
         </div>
     </div>
 </div>
 
 @section Scripts {
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script type="text/javascript">
-        $(document).ready(function () {
-            var productId = '@(RouteData.Values["id"])';
+    <script>
+        $(function () {
+            var productId = Number(window.location.pathname.split('/').pop());
+            if (!Number.isSafeInteger(productId) || productId < 1) {
+                $('#estadoDetalle').text('El producto solicitado no es válido.');
+                return;
+            }
+            var volver = new URLSearchParams(window.location.search).get('volver');
+            if (volver) {
+                try {
+                    var destino = new URL(volver, window.location.origin);
+                    if (destino.origin === window.location.origin && destino.pathname === '/Productos/ProductosAdmin') {
+                        $('#volverProductos').attr('href', destino.pathname + destino.search);
+                    }
+                } catch (error) {
+                    // El enlace de regreso predeterminado sigue disponible.
+                }
+            }
 
             $.ajax({
-                url: '/api/Productos/' + productId,
+                url: '/api/Productos/' + encodeURIComponent(productId),
                 type: 'GET',
-                success: function (data) {
-                    $('#nombreProducto').text(data.descripcion);
-                    $('#codigo').text(data.codigo);
-                    $('#marca').text(data.marca);
-                    if (data.existencia == null) {
-                        $('#existenciaContainer').remove();
-                    } else {
-                        $('#existencia').text(data.existencia);
+                success: function (producto) {
+                    $('#nombreProducto').text(producto.descripcion);
+                    $('#codigo').text(producto.codigo);
+                    $('#marca').text(producto.marca || 'Sin marca');
+                    if (producto.existencia != null) {
+                        $('<span class="badge fs-6"></span>')
+                            .addClass(producto.existencia > 0 ? 'bg-success' : 'bg-secondary')
+                            .text(producto.existencia > 0 ? 'Disponible: ' + producto.existencia : 'Sin existencia')
+                            .appendTo('#existenciaContainer');
                     }
-                    $('#descripcion').text(data.descripcion);
-                    $('#imagen').attr('src', '/images/' + data.codigo + '.jpg');
-                    $('#imagen').attr('alt', data.descripcion);
+
+                    $('#imagen').on('load', function () {
+                        $(this).prop('hidden', false);
+                        $('#imagenVacia').prop('hidden', true);
+                    }).on('error', function () {
+                        $(this).prop('hidden', true);
+                        $('#imagenVacia').prop('hidden', false);
+                    }).attr({
+                        src: '/images/' + encodeURIComponent(producto.codigo) + '.jpg',
+                        alt: producto.descripcion
+                    });
+                    $('#estadoDetalle').empty();
+                    $('#detalleProducto').prop('hidden', false);
                 },
-                error: function (error) {
-                    console.error('Error al cargar el producto:', error);
+                error: function () {
+                    $('#estadoDetalle').text('No se pudo cargar el producto. Intente de nuevo.');
                 }
             });
         });
@@ -59,35 +77,40 @@
 }
 
 <style>
-    .breadcrumb {
-        background-color: transparent;
-        padding: 0;
-        margin-bottom: 1rem;
+    .detalle-producto {
+        border: 1px solid #e3e9e5;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, .05);
     }
 
-    .product-image-container {
-        border: 1px solid #ddd;
-        padding: 10px;
-        border-radius: 5px;
+    .detalle-producto[hidden] {
+        display: none;
+    }
+
+    .detalle-imagen img[hidden] {
+        display: none;
+    }
+
+    .detalle-imagen {
+        min-height: 380px;
+        background: #f7f9f8;
+        display: grid;
+        place-items: center;
+    }
+
+    .detalle-imagen img {
+        width: 100%;
+        max-height: 500px;
+        object-fit: contain;
+    }
+
+    .detalle-imagen-vacia {
+        color: #64746d;
         text-align: center;
     }
 
-    .product-image {
-        max-width: 100%;
-        height: auto;
+    @@media (max-width: 767.98px) {
+        .detalle-imagen { min-height: 260px; }
     }
-
-    .product-details {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-    }
-
-        .product-details p {
-            margin: 0.5rem 0;
-        }
-
-        .product-details h1 {
-            margin-bottom: 1rem;
-        }
 </style>
