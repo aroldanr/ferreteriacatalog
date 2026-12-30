@@ -73,9 +73,13 @@ namespace ferreteria_catalog.Repositories
         }
 
 
-        public async Task<IEnumerable<ProductoDTO>> ObtenerProductosCatalogoAsync(string? termino, bool soloConExistencia)
+        public async Task<IEnumerable<ProductoDTO>> ObtenerProductosCatalogoAsync(string? termino, bool soloConExistencia, int[] marcas)
         {
             IQueryable<Producto> productos = _context.Producto.AsNoTracking();
+            if (marcas.Length > 0)
+            {
+                productos = productos.Where(producto => producto.MarcaId.HasValue && marcas.Contains(producto.MarcaId.Value));
+            }
             var terminos = (termino ?? string.Empty)
                 .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                 .Distinct(StringComparer.OrdinalIgnoreCase)

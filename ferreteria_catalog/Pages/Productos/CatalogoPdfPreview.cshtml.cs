@@ -3,6 +3,7 @@ using ferreteria_catalog.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace ferreteria_catalog.Pages.Productos
 {
@@ -29,6 +30,7 @@ namespace ferreteria_catalog.Pages.Productos
         public string PortadaSrc { get; private set; } = string.Empty;
         public bool AutoPrint { get; private set; }
         public string Termino { get; private set; } = string.Empty;
+        public int[] MarcasSeleccionadas { get; private set; } = [];
         public bool SoloConExistencia { get; private set; } = true;
         public string SloganPrincipal { get; private set; } = string.Empty;
         public string SloganSecundario { get; private set; } = string.Empty;
@@ -40,7 +42,7 @@ namespace ferreteria_catalog.Pages.Productos
         public int PrimeraPaginaProducto => (PaginaVista - 1) * 10;
         public int UltimaPaginaProducto => Math.Min(PrimeraPaginaProducto + 10, TotalPaginasProductos);
 
-        public async Task<IActionResult> OnGetAsync(string? sucursal, string? termino, bool soloConExistencia = true, bool autoPrint = false, int pagina = 1)
+        public async Task<IActionResult> OnGetAsync(string? sucursal, string? termino, int[]? marcas, bool soloConExistencia = true, bool autoPrint = false, int pagina = 1)
         {
             var configuracion = ObtenerSucursal(sucursal);
             if (configuracion == null)
@@ -53,7 +55,8 @@ namespace ferreteria_catalog.Pages.Productos
                 return Forbid();
             }
 
-            var productos = await _productoService.ObtenerProductosCatalogoAsync(termino, soloConExistencia);
+            MarcasSeleccionadas = NormalizarMarcas(marcas);
+            var productos = await _productoService.ObtenerProductosCatalogoAsync(termino, soloConExistencia, MarcasSeleccionadas);
 
             Productos = productos.ToList();
             PaginaVista = Math.Clamp(pagina, 1, TotalVistas);
@@ -74,7 +77,7 @@ namespace ferreteria_catalog.Pages.Productos
             return Page();
         }
 
-        public IActionResult OnGetDescargar(string? sucursal, string? termino, bool soloConExistencia = true)
+        public IActionResult OnGetDescargar(string? sucursal, string? termino, int[]? marcas, bool soloConExistencia = true)
         {
             var configuracion = ObtenerSucursal(sucursal);
             if (configuracion == null)
@@ -87,7 +90,29 @@ namespace ferreteria_catalog.Pages.Productos
                 return Forbid();
             }
 
-            return RedirectToPage("/Productos/CatalogoPdfDescarga", new { sucursal = configuracion.Id, termino, soloConExistencia });
+            return Redirect(CrearUrl("/Productos/CatalogoPdfDescarga", configuracion.Id, termino, soloConExistencia, NormalizarMarcas(marcas)));
+        }
+
+        public string UrlVista(int pagina) => CrearUrl(
+            "/Productos/CatalogoPdfPreview", SucursalId, Termino, SoloConExistencia, MarcasSeleccionadas, pagina);
+
+        public string UrlDescarga() => CrearUrl(
+            "/Productos/CatalogoPdfPreview?handler=Descargar", SucursalId, Termino, SoloConExistencia, MarcasSeleccionadas);
+
+        private static int[] NormalizarMarcas(int[]? marcas) =>
+            (marcas ?? []).Where(id => id > 0).Distinct().OrderBy(id => id).ToArray();
+
+        private static string CrearUrl(string ruta, string sucursal, string? termino, bool soloConExistencia, int[] marcas, int? pagina = null)
+        {
+            var parametros = new List<KeyValuePair<string, string?>>
+            {
+                new("sucursal", sucursal),
+                new("termino", termino),
+                new("soloConExistencia", soloConExistencia.ToString())
+            };
+            if (pagina.HasValue) parametros.Add(new("pagina", pagina.Value.ToString()));
+            parametros.AddRange(marcas.Select(id => new KeyValuePair<string, string?>("marcas", id.ToString())));
+            return QueryHelpers.AddQueryString(ruta, parametros);
         }
 
         private static SucursalCatalogoConfig? ObtenerSucursal(string? sucursal)

@@ -20,10 +20,11 @@ public sealed class CatalogoPdfJobs
         _logger = logger;
     }
 
-    public Guid Iniciar(string usuario, string sucursal, string? termino, bool soloConExistencia)
+    public Guid Iniciar(string usuario, string sucursal, string? termino, bool soloConExistencia, int[] marcas)
     {
         LimpiarAnteriores();
         termino = termino?.Trim();
+        marcas = marcas.Where(id => id > 0).Distinct().OrderBy(id => id).ToArray();
         Trabajo trabajo;
         Guid id;
         lock (_inicio)
@@ -32,13 +33,14 @@ public sealed class CatalogoPdfJobs
             {
                 if (existente.Usuario == usuario && existente.Sucursal == sucursal &&
                     existente.Termino == termino && existente.SoloConExistencia == soloConExistencia &&
+                    existente.Marcas.SequenceEqual(marcas) &&
                     existente.Estado == "preparando")
                 {
                     return existenteId;
                 }
             }
 
-            trabajo = new Trabajo(usuario, sucursal, termino, soloConExistencia);
+            trabajo = new Trabajo(usuario, sucursal, termino, soloConExistencia, marcas);
             id = Guid.NewGuid();
             _trabajos[id] = trabajo;
         }
@@ -50,7 +52,7 @@ public sealed class CatalogoPdfJobs
             {
                 using var scope = _scopes.CreateScope();
                 var servicio = scope.ServiceProvider.GetRequiredService<IProductoService>();
-                var productos = (await servicio.ObtenerProductosCatalogoAsync(termino, soloConExistencia)).ToList();
+                var productos = (await servicio.ObtenerProductosCatalogoAsync(termino, soloConExistencia, marcas)).ToList();
                 Directory.CreateDirectory(carpetaTemporal);
                 const int productosPorParte = 360;
                 var totalPartes = Math.Max(1, (productos.Count + productosPorParte - 1) / productosPorParte);
@@ -139,18 +141,20 @@ public sealed class CatalogoPdfJobs
 
     public sealed class Trabajo
     {
-        public Trabajo(string usuario, string sucursal, string? termino, bool soloConExistencia)
+        public Trabajo(string usuario, string sucursal, string? termino, bool soloConExistencia, int[] marcas)
         {
             Usuario = usuario;
             Sucursal = sucursal;
             Termino = termino;
             SoloConExistencia = soloConExistencia;
+            Marcas = marcas;
         }
 
         public string Usuario { get; }
         public string Sucursal { get; }
         public string? Termino { get; }
         public bool SoloConExistencia { get; }
+        public int[] Marcas { get; }
         public DateTime Creado { get; } = DateTime.UtcNow;
         public volatile string Estado = "preparando";
         public string? Ruta;

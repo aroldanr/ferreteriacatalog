@@ -1,7 +1,7 @@
 # Catalogo PDF - Base de Conocimiento
 
 ## Objetivo
-Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de productos, abrir una vista previa en una pestana nueva y desde ahi usar `Guardar como PDF` del navegador. `Colab` solo puede generar el catalogo de Chulin; el servidor rechaza la vista previa de Cardoza con `403`.
+Este módulo permite a usuarios `Admin` y `Colab` abrir una vista previa del catálogo y descargar el PDF generado por el servidor. `Colab` solo puede generar el catálogo de Chulín; el servidor rechaza la vista previa de Cardoza con `403`.
 
 ## Flujo actual
 1. El acceso inicia desde `Pages/Productos/ProductosAdmin.cshtml`.
@@ -9,6 +9,7 @@ Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de producto
 3. En esa vista se selecciona:
    - sucursal (`chulin` o `cardoza`)
    - filtro por uno o varios nombres separados por coma (`LIKE` sobre `Descripcion`, combinados con `OR`)
+   - una o varias marcas; sin marcas seleccionadas se incluyen todas
    - si se incluyen todos los productos o solo los que tienen existencia
 4. El formulario abre `Pages/Productos/CatalogoPdfPreview.cshtml` en una nueva pestana.
 5. El usuario puede iniciar la descarga desde el formulario o desde la vista previa. La pagina de descarga muestra el estado del trabajo y ofrece el archivo cuando termina.
@@ -71,7 +72,8 @@ Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de producto
 - Las medidas del dibujo PDF se ajustan a la escala A4 de las plantillas HTML (72 puntos por pulgada frente a 96 pixeles CSS).
 
 ## Consulta de datos
-`ProductoRepository.ObtenerProductosCatalogoAsync(string? termino, bool soloConExistencia)`:
+`ProductoRepository.ObtenerProductosCatalogoAsync(string? termino, bool soloConExistencia, int[] marcas)`:
+- filtra por las marcas seleccionadas antes de cargar los productos; una lista vacía incluye todas
 - separa términos por coma, elimina espacios exteriores y entradas vacías, y aplica `LIKE` sobre `Producto.Descripcion` con coincidencia de cualquiera de los términos
 - si `soloConExistencia` es `true`, filtra `Stock > 0`
 - proyecta a `ProductoDTO`

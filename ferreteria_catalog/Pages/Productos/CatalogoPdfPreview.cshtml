@@ -57,15 +57,15 @@
             <div class="preview-pages">
                 @if (Model.PaginaVista > 1)
                 {
-                    <a class="btn btn-outline-light" href="@Url.Page("/Productos/CatalogoPdfPreview", new { sucursal = Model.SucursalId, termino = Model.Termino, soloConExistencia = Model.SoloConExistencia, pagina = Model.PaginaVista - 1 })">Anterior</a>
+                    <a class="btn btn-outline-light" href="@Model.UrlVista(Model.PaginaVista - 1)">Anterior</a>
                 }
                 <span>Bloque @Model.PaginaVista de @Model.TotalVistas</span>
                 @if (Model.PaginaVista < Model.TotalVistas)
                 {
-                    <a class="btn btn-outline-light" href="@Url.Page("/Productos/CatalogoPdfPreview", new { sucursal = Model.SucursalId, termino = Model.Termino, soloConExistencia = Model.SoloConExistencia, pagina = Model.PaginaVista + 1 })">Siguiente</a>
+                    <a class="btn btn-outline-light" href="@Model.UrlVista(Model.PaginaVista + 1)">Siguiente</a>
                 }
             </div>
-            <a class="btn btn-primary" href="@Url.Page("/Productos/CatalogoPdfPreview", "Descargar", new { sucursal = Model.SucursalId, termino = Model.Termino, soloConExistencia = Model.SoloConExistencia })">Descargar PDF</a>
+            <a class="btn btn-primary" href="@Model.UrlDescarga()">Descargar PDF</a>
             <button type="button" class="btn btn-outline-light" onclick="window.close()">Cerrar</button>
         </div>
     </div>

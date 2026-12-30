@@ -17,13 +17,13 @@ public class CatalogoPdfDescargaModel : PageModel
 
     public Guid TrabajoId { get; private set; }
 
-    public IActionResult OnGet(string? sucursal, string? termino, bool soloConExistencia = true)
+    public IActionResult OnGet(string? sucursal, string? termino, int[]? marcas, bool soloConExistencia = true)
     {
         var id = sucursal?.Trim().ToLowerInvariant();
         if (id != "chulin" && id != "cardoza") return RedirectToPage("/Productos/CatalogoPdf");
         if (id == "cardoza" && !User.IsInRole("Admin")) return Forbid();
 
-        TrabajoId = _trabajos.Iniciar(User.Identity!.Name!, id, termino, soloConExistencia);
+        TrabajoId = _trabajos.Iniciar(User.Identity!.Name!, id, termino, soloConExistencia, marcas ?? []);
         return Page();
     }
 

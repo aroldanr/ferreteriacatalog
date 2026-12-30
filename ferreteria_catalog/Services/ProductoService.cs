@@ -24,9 +24,9 @@ namespace ferreteria_catalog.Services
             return await _productoRepository.BuscarProductosPorCodigoAsync(codigo);
         }
 
-        public async Task<IEnumerable<ProductoDTO>> ObtenerProductosCatalogoAsync(string? termino, bool soloConExistencia)
+        public async Task<IEnumerable<ProductoDTO>> ObtenerProductosCatalogoAsync(string? termino, bool soloConExistencia, int[] marcas)
         {
-            return await _productoRepository.ObtenerProductosCatalogoAsync(termino, soloConExistencia);
+            return await _productoRepository.ObtenerProductosCatalogoAsync(termino, soloConExistencia, marcas);
         }
 
         public async Task<IEnumerable<ProductoDTO>> BuscarProductosPorTerminoAsync(string termino)
