@@ -33,6 +33,13 @@
             flex-wrap: wrap;
         }
 
+        .preview-pages {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
         @@media print {
             .preview-actions {
                 display: none;
@@ -47,6 +54,17 @@
             <span class="d-block text-white-50">Vista previa del catalogo</span>
         </div>
         <div class="actions">
+            <div class="preview-pages">
+                @if (Model.PaginaVista > 1)
+                {
+                    <a class="btn btn-outline-light" href="@Url.Page("/Productos/CatalogoPdfPreview", new { sucursal = Model.SucursalId, termino = Model.Termino, soloConExistencia = Model.SoloConExistencia, pagina = Model.PaginaVista - 1 })">Anterior</a>
+                }
+                <span>Bloque @Model.PaginaVista de @Model.TotalVistas</span>
+                @if (Model.PaginaVista < Model.TotalVistas)
+                {
+                    <a class="btn btn-outline-light" href="@Url.Page("/Productos/CatalogoPdfPreview", new { sucursal = Model.SucursalId, termino = Model.Termino, soloConExistencia = Model.SoloConExistencia, pagina = Model.PaginaVista + 1 })">Siguiente</a>
+                }
+            </div>
             <a class="btn btn-primary" href="@Url.Page("/Productos/CatalogoPdfPreview", "Descargar", new { sucursal = Model.SucursalId, termino = Model.Termino, soloConExistencia = Model.SoloConExistencia })">Descargar PDF</a>
             <button type="button" class="btn btn-outline-light" onclick="window.close()">Cerrar</button>
         </div>

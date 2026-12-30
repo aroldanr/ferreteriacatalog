@@ -36,6 +36,9 @@ Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de producto
 - La portada y los productos se incluyen en paginas A4. La fuente Noto Sans se distribuye con la aplicacion para que el PDF funcione tambien en Linux.
 - Las fotos de productos se reducen a un maximo de 360 px y se codifican como JPEG antes de agregarlas al PDF. Las imagenes corruptas se omiten sin cancelar toda la descarga.
 - La generacion ocurre en segundo plano para que una peticion HTTP no quede abierta durante las cientos de paginas. Los archivos temporales se eliminan al iniciar otros trabajos despues de una hora.
+- La vista previa muestra diez paginas de productos por bloque y carga fotos bajo demanda. Esto evita construir las 484 paginas del catalogo en una sola pestaña.
+- El PDF usa imagenes de hasta 300 px con calidad JPEG 65 y libera las fotos de cada pagina al terminar de dibujarla. La pagina de espera muestra el avance.
+- Para catalogos grandes, se generan partes de hasta 360 productos y luego se unen en un solo PDF. Esto limita la memoria necesaria durante el dibujo de miles de fotos.
 - Se usan dos plantillas distintas por sucursal porque el layout puede variar.
 - Cada sucursal usa una imagen de portada completa en formato A4 antes de las paginas de productos.
 - El encabezado y el pie de ambas sucursales se reconstruyen con HTML/CSS e incorporan los nuevos JPG de marca.
@@ -60,6 +63,12 @@ Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de producto
 - Encabezado blanco y negro, codigos negros y pie blanco con el grafico naranja de la referencia.
 - La marca actual se muestra en el bloque derecho del encabezado.
 - No usa separaciones punteadas.
+- El encabezado de las paginas de productos es una franja negra continua en la vista previa y en el PDF descargado.
+
+### Correspondencia entre vista previa y descarga
+
+- El PDF descargado conserva la portada, la cuadricula de tres columnas y nueve productos por pagina, los separadores, los colores, el encabezado y el pie de cada sucursal.
+- Las medidas del dibujo PDF se ajustan a la escala A4 de las plantillas HTML (72 puntos por pulgada frente a 96 pixeles CSS).
 
 ## Consulta de datos
 `ProductoRepository.ObtenerProductosCatalogoAsync(string? termino, bool soloConExistencia)`:

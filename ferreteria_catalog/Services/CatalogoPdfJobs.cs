@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 
 namespace ferreteria_catalog.Services;
 
@@ -24,26 +26,66 @@ public sealed class CatalogoPdfJobs
         _trabajos[id] = trabajo;
         _ = Task.Run(async () =>
         {
+            var carpetaTemporal = Path.Combine(Path.GetTempPath(), $"catalogo-partes-{id:N}");
             try
             {
                 using var scope = _scopes.CreateScope();
                 var servicio = scope.ServiceProvider.GetRequiredService<IProductoService>();
                 var productos = (await servicio.ObtenerProductosCatalogoAsync(termino, soloConExistencia)).ToList();
-                var generador = new CatalogoPdfGenerator(_environment.ContentRootPath);
-                using var pdf = generador.Generar(sucursal, productos);
-                var ruta = Path.Combine(Path.GetTempPath(), $"catalogo-{id:N}.pdf");
-                await using (var archivo = new FileStream(ruta, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
+                Directory.CreateDirectory(carpetaTemporal);
+                const int productosPorParte = 360;
+                var totalPartes = Math.Max(1, (productos.Count + productosPorParte - 1) / productosPorParte);
+                var partes = new List<string>();
+                for (var indice = 0; indice < totalPartes; indice++)
                 {
-                    await pdf.CopyToAsync(archivo);
+                    var productosParte = productos.Skip(indice * productosPorParte).Take(productosPorParte).ToList();
+                    var generador = new CatalogoPdfGenerator(_environment.ContentRootPath);
+                    var indiceActual = indice;
+                    using var pdfParte = generador.Generar(sucursal, productosParte,
+                        (actual, total) => trabajo.Porcentaje = (indiceActual * 40 + actual) * 85 / (totalPartes * 40),
+                        primeraPaginaProducto: indice * 40,
+                        incluirPortada: indice == 0);
+                    var rutaParte = Path.Combine(carpetaTemporal, $"parte-{indice:D3}.pdf");
+                    await using (var archivoParte = new FileStream(rutaParte, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
+                    {
+                        await pdfParte.CopyToAsync(archivoParte);
+                    }
+                    partes.Add(rutaParte);
+                    trabajo.ImagenesOmitidas += generador.ImagenesOmitidas;
+                }
+
+                var ruta = Path.Combine(Path.GetTempPath(), $"catalogo-{id:N}.pdf");
+                using (var completo = new PdfDocument())
+                {
+                    foreach (var parte in partes)
+                    {
+                        using var origen = PdfReader.Open(parte, PdfDocumentOpenMode.Import);
+                        foreach (var pagina in origen.Pages)
+                        {
+                            completo.AddPage(pagina);
+                        }
+                    }
+                    completo.Save(ruta);
                 }
                 trabajo.Ruta = ruta;
-                trabajo.ImagenesOmitidas = generador.ImagenesOmitidas;
+                trabajo.Porcentaje = 100;
                 trabajo.Estado = "listo";
             }
             catch (Exception error)
             {
                 _logger.LogError(error, "Error al generar el catálogo PDF {TrabajoId}", id);
                 trabajo.Estado = "error";
+            }
+            finally
+            {
+                try
+                {
+                    if (Directory.Exists(carpetaTemporal)) Directory.Delete(carpetaTemporal, recursive: true);
+                }
+                catch (IOException error)
+                {
+                    _logger.LogWarning(error, "No se pudieron borrar las partes del catálogo {TrabajoId}", id);
+                }
             }
         });
         return id;
@@ -89,5 +131,6 @@ public sealed class CatalogoPdfJobs
         public volatile string Estado = "preparando";
         public string? Ruta;
         public int ImagenesOmitidas;
+        public volatile int Porcentaje;
     }
 }

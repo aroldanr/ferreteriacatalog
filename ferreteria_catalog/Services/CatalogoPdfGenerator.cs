@@ -17,23 +17,24 @@ public sealed class CatalogoPdfGenerator
         _contentRoot = contentRoot;
     }
 
-    public MemoryStream Generar(string sucursal, IReadOnlyList<ProductoDTO> productos)
+    public MemoryStream Generar(string sucursal, IReadOnlyList<ProductoDTO> productos, Action<int, int>? progreso = null, int primeraPaginaProducto = 0, bool incluirPortada = true)
     {
         using var documento = new PdfDocument();
         documento.Info.Title = sucursal == "chulin" ? "Catálogo Ferretería Chulín" : "Catálogo Ferretería Ruiz Cardoza";
         var imagenes = new Dictionary<string, XImage>(StringComparer.OrdinalIgnoreCase);
-        var flujosImagen = new List<MemoryStream>();
         var imagenesProductos = new CatalogoImagenes(_contentRoot);
 
         try
         {
-            var portada = sucursal == "chulin" ? "PORTADA CHULIN 02.jpg.jpeg" : "PORTADA FERRETERUA RUZ CARDOZA.jpg.jpeg";
-            var paginaPortada = documento.AddPage();
-            paginaPortada.Size = PdfSharp.PageSize.A4;
-            using (var grafico = XGraphics.FromPdfPage(paginaPortada))
+            if (incluirPortada)
             {
+                var portada = sucursal == "chulin" ? "PORTADA CHULIN 02.jpg.jpeg" : "PORTADA FERRETERUA RUZ CARDOZA.jpg.jpeg";
+                var paginaPortada = documento.AddPage();
+                paginaPortada.Size = PdfSharp.PageSize.A4;
+                using var grafico = XGraphics.FromPdfPage(paginaPortada);
                 var imagen = ObtenerImagen(Path.Combine(_contentRoot, "images_pdf_catalog", portada), imagenes);
-                grafico.DrawImage(imagen!, 0, 0, paginaPortada.Width.Point, paginaPortada.Height.Point);
+                if (imagen == null) throw new FileNotFoundException("No se encontró la portada del catálogo.", portada);
+                grafico.DrawImage(imagen, 0, 0, paginaPortada.Width.Point, paginaPortada.Height.Point);
             }
 
             var totalPaginas = Math.Max(1, (productos.Count + 8) / 9);
@@ -41,8 +42,19 @@ public sealed class CatalogoPdfGenerator
             {
                 var pagina = documento.AddPage();
                 pagina.Size = PdfSharp.PageSize.A4;
-                using var grafico = XGraphics.FromPdfPage(pagina);
-                DibujarPagina(grafico, pagina, sucursal, productos.Skip(indicePagina * 9).Take(9).ToList(), indicePagina + 2, imagenes, flujosImagen, imagenesProductos);
+                var imagenesPagina = new Dictionary<string, XImage>(StringComparer.OrdinalIgnoreCase);
+                var flujosPagina = new List<MemoryStream>();
+                try
+                {
+                    using var grafico = XGraphics.FromPdfPage(pagina);
+                    DibujarPagina(grafico, pagina, sucursal, productos.Skip(indicePagina * 9).Take(9).ToList(), primeraPaginaProducto + indicePagina + 2, imagenes, imagenesPagina, flujosPagina, imagenesProductos);
+                }
+                finally
+                {
+                    foreach (var imagen in imagenesPagina.Values) imagen.Dispose();
+                    foreach (var flujo in flujosPagina) flujo.Dispose();
+                }
+                progreso?.Invoke(indicePagina + 1, totalPaginas);
             }
 
             var salida = new MemoryStream();
@@ -56,14 +68,10 @@ public sealed class CatalogoPdfGenerator
             {
                 imagen.Dispose();
             }
-            foreach (var flujo in flujosImagen)
-            {
-                flujo.Dispose();
-            }
         }
     }
 
-    private void DibujarPagina(XGraphics grafico, PdfPage pagina, string sucursal, IReadOnlyList<ProductoDTO> productos, int numeroPagina, Dictionary<string, XImage> imagenes, List<MemoryStream> flujosImagen, CatalogoImagenes imagenesProductos)
+    private void DibujarPagina(XGraphics grafico, PdfPage pagina, string sucursal, IReadOnlyList<ProductoDTO> productos, int numeroPagina, Dictionary<string, XImage> imagenes, Dictionary<string, XImage> imagenesPagina, List<MemoryStream> flujosPagina, CatalogoImagenes imagenesProductos)
     {
         var ancho = pagina.Width.Point;
         var alto = pagina.Height.Point;
@@ -78,22 +86,24 @@ public sealed class CatalogoPdfGenerator
             _ => "Varias marcas"
         };
         var negrita = new XFont("Noto Sans", 12, XFontStyleEx.Bold);
+        var tituloProducto = new XFont("Noto Sans", 9.5, XFontStyleEx.Bold);
         var texto = new XFont("Noto Sans", 9, XFontStyleEx.Regular);
-        var pequeno = new XFont("Noto Sans", 8, XFontStyleEx.Regular);
+        var pequeno = new XFont("Noto Sans", 8.5, XFontStyleEx.Bold);
         var negro = XBrushes.Black;
 
         if (esChulin)
         {
-            grafico.DrawString("FERRETERÍA CHULÍN", negrita, negro, new XRect(18, 12, 280, 26), XStringFormats.CenterLeft);
-            grafico.DrawRectangle(XBrushes.Black, ancho - 235, 9, 217, 30);
-            grafico.DrawString(Recortar(grafico, tituloMarca, texto, 201), texto, XBrushes.White, new XRect(ancho - 227, 11, 201, 26), XStringFormats.CenterRight);
+            var fuenteSucursal = new XFont("Noto Sans", 17.5, XFontStyleEx.Bold);
+            grafico.DrawString("FERRETERÍA CHULÍN", fuenteSucursal, new XSolidBrush(XColor.FromArgb(100, 100, 100)), new XRect(13.5, 10.5, 340, 31), XStringFormats.CenterLeft);
+            grafico.DrawString("FERRETERÍA CHULÍN", fuenteSucursal, new XSolidBrush(XColor.FromArgb(215, 220, 223)), new XRect(12, 9, 340, 31), XStringFormats.CenterLeft);
+            grafico.DrawRectangle(XBrushes.Black, ancho - 205, 9, 193, 30);
+            grafico.DrawString(Recortar(grafico, tituloMarca, negrita, 177), negrita, XBrushes.White, new XRect(ancho - 197, 11, 177, 26), XStringFormats.CenterRight);
         }
         else
         {
-            grafico.DrawRectangle(XBrushes.Black, 18, 9, 255, 30);
-            grafico.DrawString("FERRETERÍA RUIZ CARDOZA", negrita, XBrushes.White, new XRect(26, 10, 243, 28), XStringFormats.CenterLeft);
-            grafico.DrawRectangle(XBrushes.Black, ancho - 235, 9, 217, 30);
-            grafico.DrawString(Recortar(grafico, tituloMarca, texto, 201), texto, XBrushes.White, new XRect(ancho - 227, 11, 201, 26), XStringFormats.CenterRight);
+            grafico.DrawRectangle(XBrushes.Black, 0, 0, ancho, 48);
+            grafico.DrawString("FERRETERÍA RUIZ CARDOZA", negrita, XBrushes.White, new XRect(12, 8, 270, 32), XStringFormats.CenterLeft);
+            grafico.DrawString(Recortar(grafico, tituloMarca, negrita, 270), negrita, XBrushes.White, new XRect(ancho - 282, 8, 270, 32), XStringFormats.CenterRight);
         }
 
         if (productos.Count == 0)
@@ -101,57 +111,71 @@ public sealed class CatalogoPdfGenerator
             grafico.DrawString("No hay productos para este filtro", negrita, negro, new XRect(40, 170, ancho - 80, 40), XStringFormats.Center);
         }
 
-        var anchoTarjeta = (ancho - 36) / 3;
+        var anchoTarjeta = (ancho - 24) / 3;
         for (var indice = 0; indice < productos.Count; indice++)
         {
             var producto = productos[indice];
             var columna = indice % 3;
             var fila = indice / 3;
-            var x = 18 + columna * anchoTarjeta;
-            var y = 50 + fila * 235;
-            var borde = esChulin ? new XPen(XColor.FromArgb(185, 110, 65), 0.7) : new XPen(XColor.FromArgb(230, 230, 230), 0.7);
-            if (columna < 2) grafico.DrawLine(borde, x + anchoTarjeta, y, x + anchoTarjeta, y + 230);
-            if (fila < 2) grafico.DrawLine(borde, x, y + 230, x + anchoTarjeta, y + 230);
+            var x = 12 + columna * anchoTarjeta;
+            var y = 48 + fila * 247.5;
+            var borde = esChulin ? new XPen(XColor.FromArgb(185, 110, 65), 0.7) { DashStyle = XDashStyle.Dash } : new XPen(XColor.FromArgb(230, 230, 230), 0.7);
+            if (columna < 2) grafico.DrawLine(borde, x + anchoTarjeta, y, x + anchoTarjeta, y + 247.5);
+            if (fila < 2) grafico.DrawLine(borde, x, y + 247.5, x + anchoTarjeta, y + 247.5);
 
             var rutaImagen = imagenesProductos.RutaPara(producto.Codigo);
-            var imagen = rutaImagen == null ? null : ObtenerImagen(rutaImagen, imagenes, flujosImagen, optimizar: true);
+            var imagen = rutaImagen == null ? null : ObtenerImagen(rutaImagen, imagenesPagina, flujosPagina, optimizar: true);
             if (imagen == null) ImagenesOmitidas++;
             if (imagen != null)
             {
-                var escala = Math.Min((anchoTarjeta - 24) / imagen.PixelWidth, 158.0 / imagen.PixelHeight);
+                var escala = Math.Min((anchoTarjeta - 18) / imagen.PixelWidth, 118.5 / imagen.PixelHeight);
                 var anchoImagen = imagen.PixelWidth * escala;
                 var altoImagen = imagen.PixelHeight * escala;
-                grafico.DrawImage(imagen, x + (anchoTarjeta - anchoImagen) / 2, y + (160 - altoImagen) / 2, anchoImagen, altoImagen);
+                grafico.DrawImage(imagen, x + (anchoTarjeta - anchoImagen) / 2, y + 8 + (118.5 - altoImagen) / 2, anchoImagen, altoImagen);
             }
             else
             {
-                grafico.DrawString("Sin imagen", pequeno, XBrushes.Gray, new XRect(x + 10, y + 55, anchoTarjeta - 20, 25), XStringFormats.Center);
+                grafico.DrawString("Sin imagen", pequeno, XBrushes.Gray, new XRect(x + 9, y + 55, anchoTarjeta - 18, 25), XStringFormats.Center);
             }
 
             var descripcion = producto.Descripcion ?? string.Empty;
-            foreach (var (linea, lineaIndice) in PartirTexto(grafico, descripcion, texto, anchoTarjeta - 20).Take(2).Select((valor, posicion) => (valor, posicion)))
+            foreach (var (linea, lineaIndice) in PartirTexto(grafico, descripcion, tituloProducto, anchoTarjeta - 18).Take(3).Select((valor, posicion) => (valor, posicion)))
             {
-                grafico.DrawString(linea, texto, negro, new XRect(x + 10, y + 163 + lineaIndice * 13, anchoTarjeta - 20, 13), XStringFormats.CenterLeft);
+                grafico.DrawString(linea, tituloProducto, negro, new XRect(x + 9, y + 134 + lineaIndice * 12, anchoTarjeta - 18, 12), XStringFormats.CenterLeft);
             }
 
             var etiqueta = (esChulin ? "Cod: " : "Código: ") + producto.Codigo;
             var pincelCodigo = esChulin ? new XSolidBrush(XColor.FromArgb(200, 23, 32)) : XBrushes.Black;
-            grafico.DrawRectangle(pincelCodigo, x + 10, y + 198, anchoTarjeta - 20, 22);
-            grafico.DrawString(Recortar(grafico, etiqueta, pequeno, anchoTarjeta - 30), pequeno, XBrushes.White, new XRect(x + 15, y + 199, anchoTarjeta - 30, 20), XStringFormats.CenterLeft);
+            var etiquetaVisible = Recortar(grafico, etiqueta, pequeno, anchoTarjeta - 30);
+            var anchoCodigo = grafico.MeasureString(etiquetaVisible, pequeno).Width + 12;
+            if (esChulin)
+            {
+                grafico.DrawRectangle(pincelCodigo, x + 9, y + 173, anchoCodigo, 17);
+            }
+            else
+            {
+                grafico.DrawRoundedRectangle(pincelCodigo, x + 9, y + 173, anchoCodigo, 17, 8, 8);
+            }
+            grafico.DrawString(etiquetaVisible, pequeno, XBrushes.White, new XRect(x + 15, y + 174, anchoCodigo - 12, 15), XStringFormats.CenterLeft);
         }
 
         if (esChulin)
         {
-            grafico.DrawRectangle(XBrushes.Black, 0, alto - 46, ancho, 46);
-            grafico.DrawString(numeroPagina.ToString(), negrita, XBrushes.White, new XRect(18, alto - 42, 40, 36), XStringFormats.CenterLeft);
-            grafico.DrawString("HERRAMIENTAS DE CALIDAD", texto, XBrushes.White, new XRect(80, alto - 42, ancho - 100, 36), XStringFormats.Center);
+            grafico.DrawRectangle(XBrushes.Black, 0, alto - 40.5, ancho, 40.5);
+            grafico.DrawRectangle(XBrushes.White, 12, alto - 32, 24, 24);
+            grafico.DrawString(numeroPagina.ToString(), negrita, new XSolidBrush(XColor.FromArgb(47, 79, 135)), new XRect(12, alto - 32, 24, 24), XStringFormats.Center);
+            grafico.DrawString("HERRAMIENTAS DE CALIDAD", pequeno, XBrushes.White, new XRect(48, alto - 35, 235, 30), XStringFormats.CenterLeft);
+            grafico.DrawString("Herramientas manuales, inalámbricas y eléctricas.", texto, XBrushes.White, new XRect(310, alto - 36, ancho - 322, 15), XStringFormats.CenterRight);
+            grafico.DrawString("Accesorios para baños, cocinas y mucho más.", texto, XBrushes.White, new XRect(310, alto - 22, ancho - 322, 15), XStringFormats.CenterRight);
         }
         else
         {
             var logo = ObtenerImagen(Path.Combine(_contentRoot, "images_pdf_catalog", "Ferreteria ruiz cardoza pie de pagina.jpg"), imagenes);
-            if (logo != null) grafico.DrawImage(logo, 18, alto - 42, 85, 36);
-            grafico.DrawString("TODO EN ARTÍCULOS FERRETEROS", texto, negro, new XRect(110, alto - 42, ancho - 180, 36), XStringFormats.Center);
-            grafico.DrawString(numeroPagina.ToString(), negrita, negro, new XRect(ancho - 58, alto - 42, 40, 36), XStringFormats.CenterRight);
+            grafico.DrawLine(new XPen(XColor.FromArgb(236, 236, 236), 0.7), 0, alto - 40.5, ancho, alto - 40.5);
+            if (logo != null) grafico.DrawImage(logo, 12, alto - 36, 61.5, 31.5);
+            grafico.DrawString("TODO EN ARTÍCULOS FERRETEROS", pequeno, negro, new XRect(82, alto - 35, 280, 30), XStringFormats.Center);
+            grafico.DrawString(numeroPagina.ToString(), negrita, new XSolidBrush(XColor.FromArgb(41, 66, 99)), new XRect(385, alto - 35, 28, 30), XStringFormats.Center);
+            grafico.DrawString("Servicio y Calidad", texto, new XSolidBrush(XColor.FromArgb(53, 96, 104)), new XRect(423, alto - 35, ancho - 435, 30), XStringFormats.CenterRight);
         }
     }
 
@@ -165,16 +189,16 @@ public sealed class CatalogoPdfGenerator
             if (optimizar)
             {
                 using var original = Image.Load(ruta);
-                if (Math.Max(original.Width, original.Height) > 360)
+                if (Math.Max(original.Width, original.Height) > 300)
                 {
                     original.Mutate(x => x.Resize(new ResizeOptions
                     {
-                        Size = new SixLabors.ImageSharp.Size(360, 360),
+                        Size = new SixLabors.ImageSharp.Size(300, 300),
                         Mode = ResizeMode.Max
                     }));
                 }
                 var flujo = new MemoryStream();
-                original.Save(flujo, new JpegEncoder { Quality = 72 });
+                original.Save(flujo, new JpegEncoder { Quality = 65 });
                 flujo.Position = 0;
                 imagen = XImage.FromStream(flujo);
                 flujosImagen!.Add(flujo);

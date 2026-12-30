@@ -31,6 +31,11 @@
                 estado.textContent = 'No se pudo generar el catálogo. Intente con un filtro más pequeño o revise el registro del servidor.';
                 return;
             }
+            if (trabajo.estado === 'interrumpido') {
+                estado.textContent = 'El servidor interrumpió la generación. Vuelva al formulario e inicie una nueva descarga.';
+                return;
+            }
+            estado.textContent = `Preparando catálogo PDF: ${trabajo.porcentaje}%`;
         } catch {
             estado.textContent = 'No se pudo consultar el estado. Intente recargar esta página.';
             return;

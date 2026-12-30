@@ -30,7 +30,9 @@ public class CatalogoPdfDescargaModel : PageModel
     public IActionResult OnGetEstado(Guid id)
     {
         var trabajo = _trabajos.Obtener(id, User.Identity!.Name!);
-        return trabajo == null ? NotFound() : new JsonResult(new { estado = trabajo.Estado, imagenesOmitidas = trabajo.ImagenesOmitidas });
+        return trabajo == null
+            ? new JsonResult(new { estado = "interrumpido" })
+            : new JsonResult(new { estado = trabajo.Estado, porcentaje = trabajo.Porcentaje, imagenesOmitidas = trabajo.ImagenesOmitidas });
     }
 
     public IActionResult OnGetArchivo(Guid id)

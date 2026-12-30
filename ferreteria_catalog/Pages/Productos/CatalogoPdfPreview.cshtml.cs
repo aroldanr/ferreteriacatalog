@@ -34,8 +34,13 @@ namespace ferreteria_catalog.Pages.Productos
         public string SloganSecundario { get; private set; } = string.Empty;
         public bool EsChulin => SucursalId == "chulin";
         public bool EsCardoza => SucursalId == "cardoza";
+        public int PaginaVista { get; private set; } = 1;
+        public int TotalPaginasProductos => Math.Max(1, (Productos.Count + 8) / 9);
+        public int TotalVistas => Math.Max(1, (TotalPaginasProductos + 9) / 10);
+        public int PrimeraPaginaProducto => (PaginaVista - 1) * 10;
+        public int UltimaPaginaProducto => Math.Min(PrimeraPaginaProducto + 10, TotalPaginasProductos);
 
-        public async Task<IActionResult> OnGetAsync(string? sucursal, string? termino, bool soloConExistencia = true, bool autoPrint = false)
+        public async Task<IActionResult> OnGetAsync(string? sucursal, string? termino, bool soloConExistencia = true, bool autoPrint = false, int pagina = 1)
         {
             var configuracion = ObtenerSucursal(sucursal);
             if (configuracion == null)
@@ -51,6 +56,7 @@ namespace ferreteria_catalog.Pages.Productos
             var productos = await _productoService.ObtenerProductosCatalogoAsync(termino, soloConExistencia);
 
             Productos = productos.ToList();
+            PaginaVista = Math.Clamp(pagina, 1, TotalVistas);
             _imagenes = new CatalogoImagenes(_environment.ContentRootPath);
             SucursalId = configuracion.Id;
             TituloSucursal = configuracion.Nombre;

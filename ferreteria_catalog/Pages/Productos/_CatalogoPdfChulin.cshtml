@@ -1,8 +1,6 @@
 @model ferreteria_catalog.Pages.Productos.CatalogoPdfPreviewModel
 @{
     var productosPorPagina = 9;
-    var totalPaginasProductos = (int)Math.Ceiling(Model.Productos.Count / (double)productosPorPagina);
-    var paginaActual = 1;
 }
 
 <style>
@@ -421,15 +419,18 @@
 </style>
 
 <div class="catalog-preview">
+    @if (Model.PaginaVista == 1)
+    {
     <section class="catalog-page">
         <img class="full-page-cover" src="@Model.PortadaSrc" alt="Portada del catalogo de Ferreteria Chulin" />
     </section>
+    }
 
     @if (Model.Productos.Any())
     {
-        for (var indicePagina = 0; indicePagina < totalPaginasProductos; indicePagina++)
+        for (var indicePagina = Model.PrimeraPaginaProducto; indicePagina < Model.UltimaPaginaProducto; indicePagina++)
         {
-            paginaActual++;
+            var paginaActual = indicePagina + 2;
             var productosPagina = Model.Productos.Skip(indicePagina * productosPorPagina).Take(productosPorPagina).ToList();
             var marcasPagina = productosPagina
                 .Select(x => string.IsNullOrWhiteSpace(x.Marca) ? "Sin marca" : x.Marca)
@@ -455,7 +456,7 @@
                             <div class="product-image">
                                 @if (Model.ImagenUrl(producto.Codigo) is { } imagenUrl)
                                 {
-                                    <img src="@imagenUrl" alt="@producto.Descripcion" />
+                                    <img src="@imagenUrl" alt="@producto.Descripcion" loading="lazy" decoding="async" />
                                 }
                                 else
                                 {
