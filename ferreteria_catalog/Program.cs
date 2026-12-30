@@ -53,6 +53,7 @@ builder.Services.AddSwaggerGen();
 // Register repositories and services.
 builder.Services.AddScoped<IProductoRepository, ProductoRepository>();
 builder.Services.AddScoped<IProductoService, ProductoService>();
+builder.Services.AddSingleton<CatalogoPdfJobs>();
 
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();

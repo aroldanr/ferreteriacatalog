@@ -11,12 +11,15 @@ namespace ferreteria_catalog.Pages.Productos
     {
         private readonly IProductoService _productoService;
         private readonly IWebHostEnvironment _environment;
+        private CatalogoImagenes? _imagenes;
 
         public CatalogoPdfPreviewModel(IProductoService productoService, IWebHostEnvironment environment)
         {
             _productoService = productoService;
             _environment = environment;
         }
+
+        public string? ImagenUrl(string? codigo) => _imagenes?.UrlPara(codigo);
 
         public IReadOnlyList<ProductoDTO> Productos { get; private set; } = [];
         public string TituloSucursal { get; private set; } = string.Empty;
@@ -48,6 +51,7 @@ namespace ferreteria_catalog.Pages.Productos
             var productos = await _productoService.ObtenerProductosCatalogoAsync(termino, soloConExistencia);
 
             Productos = productos.ToList();
+            _imagenes = new CatalogoImagenes(_environment.ContentRootPath);
             SucursalId = configuracion.Id;
             TituloSucursal = configuracion.Nombre;
             LogoPrincipalSrc = ConvertirImagenBase64(configuracion.LogoPrincipalArchivo);
@@ -64,16 +68,20 @@ namespace ferreteria_catalog.Pages.Productos
             return Page();
         }
 
-        public async Task<IActionResult> OnGetDescargarAsync(string? sucursal, string? termino, bool soloConExistencia = true)
+        public IActionResult OnGetDescargar(string? sucursal, string? termino, bool soloConExistencia = true)
         {
-            var resultado = await OnGetAsync(sucursal, termino, soloConExistencia);
-            if (resultado is not PageResult)
+            var configuracion = ObtenerSucursal(sucursal);
+            if (configuracion == null)
             {
-                return resultado;
+                return RedirectToPage("/Productos/CatalogoPdf");
             }
 
-            var pdf = new CatalogoPdfGenerator(_environment.ContentRootPath).Generar(SucursalId, Productos);
-            return File(pdf, "application/pdf", $"catalogo-{SucursalId}.pdf");
+            if (configuracion.Id == "cardoza" && !User.IsInRole("Admin"))
+            {
+                return Forbid();
+            }
+
+            return RedirectToPage("/Productos/CatalogoPdfDescarga", new { sucursal = configuracion.Id, termino, soloConExistencia });
         }
 
         private static SucursalCatalogoConfig? ObtenerSucursal(string? sucursal)

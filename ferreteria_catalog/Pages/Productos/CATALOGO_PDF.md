@@ -11,13 +11,18 @@ Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de producto
    - filtro por nombre (`LIKE` sobre `Descripcion`)
    - si se incluyen todos los productos o solo los que tienen existencia
 4. El formulario abre `Pages/Productos/CatalogoPdfPreview.cshtml` en una nueva pestana.
-5. El usuario puede descargar el PDF directamente desde el formulario o desde la vista previa.
+5. El usuario puede iniciar la descarga desde el formulario o desde la vista previa. La pagina de descarga muestra el estado del trabajo y ofrece el archivo cuando termina.
 
 ## Archivos involucrados
 - `Pages/Productos/CatalogoPdf.cshtml`
 - `Pages/Productos/CatalogoPdf.cshtml.cs`
 - `Pages/Productos/CatalogoPdfPreview.cshtml`
 - `Pages/Productos/CatalogoPdfPreview.cshtml.cs`
+- `Pages/Productos/CatalogoPdfDescarga.cshtml`
+- `Pages/Productos/CatalogoPdfDescarga.cshtml.cs`
+- `Services/CatalogoPdfJobs.cs`
+- `Services/CatalogoPdfGenerator.cs`
+- `Services/CatalogoImagenes.cs`
 - `Pages/Productos/_CatalogoPdfChulin.cshtml`
 - `Pages/Productos/_CatalogoPdfCardoza.cshtml`
 - `Repositories/IProductoRepository.cs`
@@ -29,6 +34,8 @@ Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de producto
 - Se mantuvo una vista previa separada antes de descargar PDF.
 - La descarga genera un archivo PDF binario en el servidor con PDFsharp 6.2.4; el telefono ya no depende de `window.print()`.
 - La portada y los productos se incluyen en paginas A4. La fuente Noto Sans se distribuye con la aplicacion para que el PDF funcione tambien en Linux.
+- Las fotos de productos se reducen a un maximo de 360 px y se codifican como JPEG antes de agregarlas al PDF. Las imagenes corruptas se omiten sin cancelar toda la descarga.
+- La generacion ocurre en segundo plano para que una peticion HTTP no quede abierta durante las cientos de paginas. Los archivos temporales se eliminan al iniciar otros trabajos despues de una hora.
 - Se usan dos plantillas distintas por sucursal porque el layout puede variar.
 - Cada sucursal usa una imagen de portada completa en formato A4 antes de las paginas de productos.
 - El encabezado y el pie de ambas sucursales se reconstruyen con HTML/CSS e incorporan los nuevos JPG de marca.
@@ -72,8 +79,8 @@ Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de producto
   - `Ferreteria ruiz cardoza referencia.jpg` (guia visual)
   - `PORTADA CHULIN 02.jpg.jpeg` (portada completa Chulin)
   - `PORTADA FERRETERUA RUZ CARDOZA.jpg.jpeg` (portada completa Cardoza)
-- Las imagenes de producto se leen desde `/images/{codigo}.jpg`.
-- Si una imagen no existe, la plantilla usa `/images/folder.png`.
+- Las imagenes de producto se buscan una sola vez en `images/` por codigo, aceptando `.jpg`, `.jpeg` y `.png`. Si hay archivos duplicados para el mismo codigo, se usa el mas reciente.
+- Si falta una imagen, se muestra `Sin imagen`; la pagina de descarga indica cuantos productos no tenian una imagen valida.
 
 ## Notas de mantenimiento
 - Si cambia el layout de una sucursal, tocar solo su parcial.

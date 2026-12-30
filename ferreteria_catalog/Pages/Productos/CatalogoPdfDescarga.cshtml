@@ -1,0 +1,41 @@
+@page
+@model ferreteria_catalog.Pages.Productos.CatalogoPdfDescargaModel
+@{
+    ViewData["Title"] = "Descargar catálogo";
+    Layout = "_AdminLayout";
+}
+
+<div class="container py-5">
+    <h1>Preparando catálogo PDF</h1>
+    <p id="estado" data-url="@Url.Page("/Productos/CatalogoPdfDescarga", "Estado", new { id = Model.TrabajoId })">El archivo se está generando. Puede mantener esta página abierta mientras continúa usando el teléfono.</p>
+    <a id="descarga" class="btn btn-primary d-none" href="@Url.Page("/Productos/CatalogoPdfDescarga", "Archivo", new { id = Model.TrabajoId })">Descargar archivo</a>
+    <a class="btn btn-outline-secondary" href="/Productos/CatalogoPdf">Volver</a>
+</div>
+<script>
+    const estado = document.getElementById('estado');
+    const estadoUrl = estado.dataset.url;
+    const descarga = document.getElementById('descarga');
+    async function consultar() {
+        try {
+            const respuesta = await fetch(estadoUrl, { cache: 'no-store' });
+            if (!respuesta.ok) throw new Error();
+            const trabajo = await respuesta.json();
+            if (trabajo.estado === 'listo') {
+                estado.textContent = trabajo.imagenesOmitidas > 0
+                    ? `El catálogo está listo. ${trabajo.imagenesOmitidas} productos no tenían una imagen válida en la carpeta images.`
+                    : 'El catálogo está listo para descargar con todas las imágenes encontradas.';
+                descarga.classList.remove('d-none');
+                return;
+            }
+            if (trabajo.estado === 'error') {
+                estado.textContent = 'No se pudo generar el catálogo. Intente con un filtro más pequeño o revise el registro del servidor.';
+                return;
+            }
+        } catch {
+            estado.textContent = 'No se pudo consultar el estado. Intente recargar esta página.';
+            return;
+        }
+        setTimeout(consultar, 3000);
+    }
+    consultar();
+</script>

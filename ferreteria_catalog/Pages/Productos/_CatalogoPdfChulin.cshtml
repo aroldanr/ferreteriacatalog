@@ -453,9 +453,14 @@
                     {
                         <article class="product-card">
                             <div class="product-image">
-                                <img src="/images/@(producto.Codigo).jpg"
-                                     alt="@producto.Descripcion"
-                                     onerror="this.onerror=null;this.src='/images/folder.png';" />
+                                @if (Model.ImagenUrl(producto.Codigo) is { } imagenUrl)
+                                {
+                                    <img src="@imagenUrl" alt="@producto.Descripcion" />
+                                }
+                                else
+                                {
+                                    <span>Sin imagen</span>
+                                }
                             </div>
                             <div class="product-title">@producto.Descripcion</div>
                             <div class="product-code">Cod: @producto.Codigo</div>

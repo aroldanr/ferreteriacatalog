@@ -1,23 +1,29 @@
 using ferreteria_catalog.Models.CustomEntities;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
+using SixLabors.ImageSharp.Formats.Jpeg;
+using SixLabors.ImageSharp.Processing;
+using Image = SixLabors.ImageSharp.Image;
 
 namespace ferreteria_catalog.Services;
 
 public sealed class CatalogoPdfGenerator
 {
     private readonly string _contentRoot;
+    public int ImagenesOmitidas { get; private set; }
 
     public CatalogoPdfGenerator(string contentRoot)
     {
         _contentRoot = contentRoot;
     }
 
-    public byte[] Generar(string sucursal, IReadOnlyList<ProductoDTO> productos)
+    public MemoryStream Generar(string sucursal, IReadOnlyList<ProductoDTO> productos)
     {
         using var documento = new PdfDocument();
         documento.Info.Title = sucursal == "chulin" ? "Catálogo Ferretería Chulín" : "Catálogo Ferretería Ruiz Cardoza";
         var imagenes = new Dictionary<string, XImage>(StringComparer.OrdinalIgnoreCase);
+        var flujosImagen = new List<MemoryStream>();
+        var imagenesProductos = new CatalogoImagenes(_contentRoot);
 
         try
         {
@@ -36,12 +42,13 @@ public sealed class CatalogoPdfGenerator
                 var pagina = documento.AddPage();
                 pagina.Size = PdfSharp.PageSize.A4;
                 using var grafico = XGraphics.FromPdfPage(pagina);
-                DibujarPagina(grafico, pagina, sucursal, productos.Skip(indicePagina * 9).Take(9).ToList(), indicePagina + 2, imagenes);
+                DibujarPagina(grafico, pagina, sucursal, productos.Skip(indicePagina * 9).Take(9).ToList(), indicePagina + 2, imagenes, flujosImagen, imagenesProductos);
             }
 
-            using var salida = new MemoryStream();
+            var salida = new MemoryStream();
             documento.Save(salida, false);
-            return salida.ToArray();
+            salida.Position = 0;
+            return salida;
         }
         finally
         {
@@ -49,10 +56,14 @@ public sealed class CatalogoPdfGenerator
             {
                 imagen.Dispose();
             }
+            foreach (var flujo in flujosImagen)
+            {
+                flujo.Dispose();
+            }
         }
     }
 
-    private void DibujarPagina(XGraphics grafico, PdfPage pagina, string sucursal, IReadOnlyList<ProductoDTO> productos, int numeroPagina, Dictionary<string, XImage> imagenes)
+    private void DibujarPagina(XGraphics grafico, PdfPage pagina, string sucursal, IReadOnlyList<ProductoDTO> productos, int numeroPagina, Dictionary<string, XImage> imagenes, List<MemoryStream> flujosImagen, CatalogoImagenes imagenesProductos)
     {
         var ancho = pagina.Width.Point;
         var alto = pagina.Height.Point;
@@ -102,16 +113,19 @@ public sealed class CatalogoPdfGenerator
             if (columna < 2) grafico.DrawLine(borde, x + anchoTarjeta, y, x + anchoTarjeta, y + 230);
             if (fila < 2) grafico.DrawLine(borde, x, y + 230, x + anchoTarjeta, y + 230);
 
-            var codigo = Path.GetFileName(producto.Codigo ?? string.Empty);
-            var rutaImagen = Path.Combine(_contentRoot, "images", codigo + ".jpg");
-            if (!File.Exists(rutaImagen)) rutaImagen = Path.Combine(_contentRoot, "images", "folder.png");
-            var imagen = ObtenerImagen(rutaImagen, imagenes);
+            var rutaImagen = imagenesProductos.RutaPara(producto.Codigo);
+            var imagen = rutaImagen == null ? null : ObtenerImagen(rutaImagen, imagenes, flujosImagen, optimizar: true);
+            if (imagen == null) ImagenesOmitidas++;
             if (imagen != null)
             {
                 var escala = Math.Min((anchoTarjeta - 24) / imagen.PixelWidth, 158.0 / imagen.PixelHeight);
                 var anchoImagen = imagen.PixelWidth * escala;
                 var altoImagen = imagen.PixelHeight * escala;
                 grafico.DrawImage(imagen, x + (anchoTarjeta - anchoImagen) / 2, y + (160 - altoImagen) / 2, anchoImagen, altoImagen);
+            }
+            else
+            {
+                grafico.DrawString("Sin imagen", pequeno, XBrushes.Gray, new XRect(x + 10, y + 55, anchoTarjeta - 20, 25), XStringFormats.Center);
             }
 
             var descripcion = producto.Descripcion ?? string.Empty;
@@ -141,17 +155,38 @@ public sealed class CatalogoPdfGenerator
         }
     }
 
-    private static XImage? ObtenerImagen(string ruta, Dictionary<string, XImage> imagenes)
+    private static XImage? ObtenerImagen(string ruta, Dictionary<string, XImage> imagenes, List<MemoryStream>? flujosImagen = null, bool optimizar = false)
     {
         if (imagenes.TryGetValue(ruta, out var existente)) return existente;
         if (!File.Exists(ruta)) return null;
         try
         {
-            var imagen = XImage.FromFile(ruta);
+            XImage imagen;
+            if (optimizar)
+            {
+                using var original = Image.Load(ruta);
+                if (Math.Max(original.Width, original.Height) > 360)
+                {
+                    original.Mutate(x => x.Resize(new ResizeOptions
+                    {
+                        Size = new SixLabors.ImageSharp.Size(360, 360),
+                        Mode = ResizeMode.Max
+                    }));
+                }
+                var flujo = new MemoryStream();
+                original.Save(flujo, new JpegEncoder { Quality = 72 });
+                flujo.Position = 0;
+                imagen = XImage.FromStream(flujo);
+                flujosImagen!.Add(flujo);
+            }
+            else
+            {
+                imagen = XImage.FromFile(ruta);
+            }
             imagenes.Add(ruta, imagen);
             return imagen;
         }
-        catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or ArgumentException)
+        catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or ArgumentException or IOException or SixLabors.ImageSharp.UnknownImageFormatException or SixLabors.ImageSharp.InvalidImageContentException)
         {
             return null;
         }
