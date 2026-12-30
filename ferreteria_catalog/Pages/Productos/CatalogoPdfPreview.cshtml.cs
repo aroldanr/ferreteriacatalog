@@ -10,10 +10,12 @@ namespace ferreteria_catalog.Pages.Productos
     public class CatalogoPdfPreviewModel : PageModel
     {
         private readonly IProductoService _productoService;
+        private readonly IWebHostEnvironment _environment;
 
-        public CatalogoPdfPreviewModel(IProductoService productoService)
+        public CatalogoPdfPreviewModel(IProductoService productoService, IWebHostEnvironment environment)
         {
             _productoService = productoService;
+            _environment = environment;
         }
 
         public IReadOnlyList<ProductoDTO> Productos { get; private set; } = [];
@@ -60,6 +62,18 @@ namespace ferreteria_catalog.Pages.Productos
             SloganSecundario = configuracion.SloganSecundario;
 
             return Page();
+        }
+
+        public async Task<IActionResult> OnGetDescargarAsync(string? sucursal, string? termino, bool soloConExistencia = true)
+        {
+            var resultado = await OnGetAsync(sucursal, termino, soloConExistencia);
+            if (resultado is not PageResult)
+            {
+                return resultado;
+            }
+
+            var pdf = new CatalogoPdfGenerator(_environment.ContentRootPath).Generar(SucursalId, Productos);
+            return File(pdf, "application/pdf", $"catalogo-{SucursalId}.pdf");
         }
 
         private static SucursalCatalogoConfig? ObtenerSucursal(string? sucursal)

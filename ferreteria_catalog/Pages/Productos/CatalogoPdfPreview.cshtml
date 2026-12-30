@@ -47,7 +47,7 @@
             <span class="d-block text-white-50">Vista previa del catalogo</span>
         </div>
         <div class="actions">
-            <button type="button" class="btn btn-primary" onclick="window.print()">Guardar como PDF</button>
+            <a class="btn btn-primary" href="@Url.Page("/Productos/CatalogoPdfPreview", "Descargar", new { sucursal = Model.SucursalId, termino = Model.Termino, soloConExistencia = Model.SoloConExistencia })">Descargar PDF</a>
             <button type="button" class="btn btn-outline-light" onclick="window.close()">Cerrar</button>
         </div>
     </div>

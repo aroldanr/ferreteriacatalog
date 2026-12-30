@@ -11,7 +11,7 @@ Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de producto
    - filtro por nombre (`LIKE` sobre `Descripcion`)
    - si se incluyen todos los productos o solo los que tienen existencia
 4. El formulario abre `Pages/Productos/CatalogoPdfPreview.cshtml` en una nueva pestana.
-5. En la vista previa el usuario revisa el catalogo y usa el boton `Guardar como PDF`.
+5. El usuario puede descargar el PDF directamente desde el formulario o desde la vista previa.
 
 ## Archivos involucrados
 - `Pages/Productos/CatalogoPdf.cshtml`
@@ -27,7 +27,8 @@ Este modulo permite a usuarios `Admin` y `Colab` generar un catalogo de producto
 
 ## Decisiones de implementacion
 - Se mantuvo una vista previa separada antes de descargar PDF.
-- No se genera un PDF binario en servidor. La descarga se hace con `window.print()` y `Guardar como PDF`.
+- La descarga genera un archivo PDF binario en el servidor con PDFsharp 6.2.4; el telefono ya no depende de `window.print()`.
+- La portada y los productos se incluyen en paginas A4. La fuente Noto Sans se distribuye con la aplicacion para que el PDF funcione tambien en Linux.
 - Se usan dos plantillas distintas por sucursal porque el layout puede variar.
 - Cada sucursal usa una imagen de portada completa en formato A4 antes de las paginas de productos.
 - El encabezado y el pie de ambas sucursales se reconstruyen con HTML/CSS e incorporan los nuevos JPG de marca.

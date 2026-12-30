@@ -7,9 +7,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
+using PdfSharp.Fonts;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+GlobalFontSettings.FontResolver = new CatalogoPdfFontResolver(builder.Environment.ContentRootPath);
 
 // Configure Serilog file logging.
 var logFilePath = Path.Combine(Directory.GetCurrentDirectory(), "Logs", "log.txt");
